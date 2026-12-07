@@ -9,9 +9,9 @@ from datetime import date
 from pathlib import Path
 
 try:
-    from ._common import ROOT, write_csv, write_json
+    from ._common import DATA, write_csv, write_json
 except ImportError:
-    from _common import ROOT, write_csv, write_json
+    from _common import DATA, write_csv, write_json
 
 from km_flood_priority.core.normalize import normalize_name, parse_date
 from km_flood_priority.core.schema import EVENT_COLUMNS
@@ -275,6 +275,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("--source-id", default="PPID25")
+    parser.add_argument("--kelurahan", default="KAMPUNG MELAYU")
+    parser.add_argument("--kecamatan", default="JATINEGARA")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--mapping", type=Path, help="JSON canonical field -> exact PDF table header")
     mode.add_argument(
@@ -282,7 +284,7 @@ def main(argv=None):
         choices=["ppid-jakarta-timur-2025"],
         help="Inspected 2025 18-column layout; all rows remain unverified",
     )
-    parser.add_argument("--output", type=Path, default=ROOT / "data/interim/ppid_2025_draft.csv")
+    parser.add_argument("--output", type=Path, default=DATA / "interim/ppid_2025_draft.csv")
     args = parser.parse_args(argv)
     if args.output.exists():
         raise FileExistsError(
@@ -307,9 +309,21 @@ def main(argv=None):
         )
     mapping = json.loads(args.mapping.read_text(encoding="utf-8")) if args.mapping else None
     if args.profile:
-        rows = draft_timur_2025(tables_by_page, args.source_id)
+        rows = draft_timur_2025(
+            tables_by_page, args.source_id, kelurahan=args.kelurahan, kecamatan=args.kecamatan
+        )
     else:
-        rows = draft_rows(tables_by_page, mapping, args.source_id) if mapping else []
+        rows = (
+            draft_rows(
+                tables_by_page,
+                mapping,
+                args.source_id,
+                kelurahan=args.kelurahan,
+                kecamatan=args.kecamatan,
+            )
+            if mapping
+            else []
+        )
     write_csv(args.output, EVENT_COLUMNS, rows)
     write_json(
         args.output.with_suffix(".meta.json"),

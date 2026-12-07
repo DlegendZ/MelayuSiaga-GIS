@@ -1,7 +1,7 @@
-"""Summarize each RW's elevation and height above the Ciliwung as context for the priority map.
+"""Build the per-RW factor table: low ground, OSM flood-prone share and embankment share.
 
-Run with QGIS Python (GDAL, NumPy and Matplotlib are bundled). The output is context only:
-it never changes a priority class.
+Run with QGIS Python (GDAL, NumPy and Matplotlib are bundled). The table feeds final_score in
+the plugin. It never changes a priority class.
 """
 
 import argparse
@@ -11,7 +11,13 @@ import statistics
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+try:
+    from ._common import DATA
+    from .select_corridor import ciliwung_lines
+except ImportError:
+    from _common import DATA
+    from select_corridor import ciliwung_lines
+
 CRS_EPSG = 32748
 TERRAIN_COLUMNS = (
     "rw_no",
@@ -22,6 +28,10 @@ TERRAIN_COLUMNS = (
     "hand_p10_m",
     "share_low",
     "dist_river_m",
+    "flood_prone_share",
+    "flood_prone_buildings",
+    "frontage_m",
+    "embankment_share",
 )
 
 
@@ -32,9 +42,12 @@ def percentile(values, fraction):
     return ordered[low] + (ordered[high] - ordered[low]) * (position - low)
 
 
-def summarize(cells_by_rw, low_band_m, classes=None, distances=None):
-    """Return one terrain row per RW from {rw_no: [(elevation_m, height_above_river_m), ...]}."""
-    classes, distances = classes or {}, distances or {}
+def summarize(cells_by_rw, low_band_m, classes=None, distances=None, extras=None):
+    """Return one row per RW from {rw_no: [(elevation_m, height_above_river_m), ...]}.
+
+    extras maps rw_no to further columns, such as the OSM factor shares.
+    """
+    classes, distances, extras = classes or {}, distances or {}, extras or {}
     rows = []
     for rw_no in sorted(cells_by_rw):
         cells = cells_by_rw[rw_no]
@@ -51,6 +64,7 @@ def summarize(cells_by_rw, low_band_m, classes=None, distances=None):
                 "hand_p10_m": round(percentile(heights, 0.10), 1),
                 "share_low": round(sum(h <= low_band_m for h in heights) / len(heights), 2),
                 "dist_river_m": None if rw_no not in distances else round(distances[rw_no]),
+                **extras.get(rw_no, {}),
             }
         )
     return rows
@@ -73,23 +87,78 @@ def _read_layer(ogr, path, layer=None):
     return dataset, source
 
 
-def _river_lines(ogr, osr, path):
+def _ring_polygon(ogr, osr, members, transform):
+    edges = ogr.Geometry(ogr.wkbMultiLineString)
+    for member in members:
+        if member.get("type") != "way" or member.get("role", "outer") != "outer":
+            continue
+        line = ogr.Geometry(ogr.wkbLineString)
+        for point in member.get("geometry") or []:
+            line.AddPoint_2D(point["lon"], point["lat"])
+        if line.GetPointCount() > 1:
+            edges.AddGeometry(line)
+    if edges.GetGeometryCount() == 0:
+        return None
+    polygon = ogr.BuildPolygonFromEdges(edges, 0, 1, 0)
+    if polygon is None or polygon.IsEmpty():
+        return None
+    polygon.Transform(transform)
+    return polygon.MakeValid() if not polygon.IsValid() else polygon
+
+
+def osm_flood_layers(ogr, osr, snapshot, river, embankment_reach=50.0):
+    """Return flood-prone RT/RW polygons, flood-prone building points and Ciliwung embankments."""
     transform = _transform_to_utm(osr)
-    dataset, layer = _read_layer(ogr, path)
-    lines = []
-    for feature in layer:
-        geometry = feature.GetGeometryRef().Clone()
-        geometry.Transform(transform)
-        lines.append(geometry)
-    if not lines:
-        raise ValueError(f"{path}: no Ciliwung centerline features")
-    del dataset
-    union = ogr.Geometry(ogr.wkbMultiLineString)
-    for line in lines:
-        parts = [line] if line.GetGeometryType() == ogr.wkbLineString else list(line)
-        for part in parts:
-            union.AddGeometry(part)
-    return union
+    areas, buildings = ogr.Geometry(ogr.wkbMultiPolygon), ogr.Geometry(ogr.wkbMultiPoint)
+    embankments = ogr.Geometry(ogr.wkbMultiLineString)
+    skipped = 0
+    for element in json.loads(Path(snapshot).read_text(encoding="utf-8"))["elements"]:
+        tags = element.get("tags", {})
+        if tags.get("flood_prone") == "yes" and element["type"] == "relation":
+            if tags.get("boundary") == "administrative":
+                polygon = _ring_polygon(ogr, osr, element.get("members", []), transform)
+                if polygon is None:
+                    skipped += 1
+                    continue
+                parts = [polygon] if polygon.GetGeometryType() == ogr.wkbPolygon else polygon
+                for part in parts:
+                    if part.GetGeometryType() == ogr.wkbPolygon:
+                        areas.AddGeometry(part)
+        elif tags.get("flood_prone") == "yes" and "building" in tags and "geometry" in element:
+            points = element["geometry"]
+            point = ogr.Geometry(ogr.wkbPoint)
+            point.AddPoint_2D(
+                sum(p["lon"] for p in points) / len(points),
+                sum(p["lat"] for p in points) / len(points),
+            )
+            point.Transform(transform)
+            buildings.AddGeometry(point)
+        elif tags.get("man_made") == "embankment" and "geometry" in element:
+            line = ogr.Geometry(ogr.wkbLineString)
+            for point in element["geometry"]:
+                line.AddPoint_2D(point["lon"], point["lat"])
+            line.Transform(transform)
+            if line.Distance(river) <= embankment_reach:
+                embankments.AddGeometry(line)
+    return areas.UnionCascaded(), buildings, embankments, skipped
+
+
+def rw_osm_factors(geometry, river, areas, buildings, embankments, frontage_reach=60.0):
+    """Return the OSM factor columns for one RW polygon (all lengths and areas in metres)."""
+    covered = geometry.Intersection(areas).GetArea() if not areas.IsEmpty() else 0.0
+    frontage = geometry.Buffer(frontage_reach).Intersection(river)
+    frontage_m = frontage.Length()
+    protected = (
+        frontage.Intersection(embankments.Buffer(40)).Length()
+        if frontage_m >= 20 and not embankments.IsEmpty()
+        else 0.0
+    )
+    return {
+        "flood_prone_share": round(min(covered / geometry.GetArea(), 1.0), 2),
+        "flood_prone_buildings": sum(geometry.Contains(point) for point in buildings),
+        "frontage_m": round(frontage_m),
+        "embankment_share": round(protected / frontage_m, 2) if frontage_m >= 20 else 0.0,
+    }
 
 
 def _river_samples(np, union, spacing):
@@ -210,12 +279,17 @@ def _rings(np, geometry):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inputs", type=Path, default=ROOT / "data/processed/inputs.gpkg")
+    parser.add_argument("--inputs", type=Path, default=DATA / "processed/inputs.gpkg")
     parser.add_argument("--results", type=Path, help="Result GeoPackage with rw_priority")
     parser.add_argument("--dem", type=Path, required=True)
     parser.add_argument("--credit", default="FABDEM v1-2. Ciliwung © OpenStreetMap contributors")
-    parser.add_argument("--river", type=Path, required=True, help="Ciliwung centerline GeoJSON")
-    parser.add_argument("--output", type=Path, default=ROOT / "data/processed/terrain_by_rw.csv")
+    parser.add_argument(
+        "--osm",
+        type=Path,
+        default=DATA / "raw/osm/corridor_flood_20261207.json",
+        help="Overpass snapshot with the Ciliwung, embankments and flood_prone=yes features",
+    )
+    parser.add_argument("--output", type=Path, default=DATA / "processed/terrain_by_rw.csv")
     parser.add_argument("--figure", type=Path)
     parser.add_argument("--cell", type=float, default=10.0)
     parser.add_argument("--buffer", type=float, default=400.0)
@@ -254,13 +328,14 @@ def main(argv=None):
     if not np.isfinite(elevation).any():
         raise ValueError("DEM has no valid cells inside the study extent")
 
-    river = _river_lines(ogr, osr, args.river)
+    river = ciliwung_lines(ogr, osr, args.osm)
+    areas, buildings, embankments, skipped = osm_flood_layers(ogr, osr, args.osm, river)
     samples = _river_samples(np, river, args.cell)
     hand, samples, river_z = _height_above_river(
         np, elevation, transform, samples, args.river_radius
     )
 
-    cells_by_rw, distances, rw_shapes, labels = {}, {}, {}, {}
+    cells_by_rw, distances, rw_shapes, labels, extras = {}, {}, {}, {}, {}
     memory = gdal.GetDriverByName("MEM")
     for feature in rw_layer:
         rw_no = int(str(feature["wadmrw"]).lstrip("0") or 0)
@@ -279,8 +354,11 @@ def main(argv=None):
         distances[rw_no] = geometry.Distance(river)
         rw_shapes[rw_no] = _rings(np, geometry)
         labels[rw_no] = geometry.PointOnSurface().GetPoints()[0][:2]
+        extras[rw_no] = rw_osm_factors(geometry, river, areas, buildings, embankments)
 
-    rows = summarize(cells_by_rw, args.low_band_m, _priority_classes(ogr, args.results), distances)
+    rows = summarize(
+        cells_by_rw, args.low_band_m, _priority_classes(ogr, args.results), distances, extras
+    )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=TERRAIN_COLUMNS)
@@ -288,7 +366,9 @@ def main(argv=None):
         writer.writerows(rows)
     meta = {
         "dem": str(args.dem),
-        "river": str(args.river),
+        "osm": str(args.osm),
+        "flood_prone_relations_skipped": skipped,
+        "embankment_length_m": round(embankments.Length()),
         "cell_m": args.cell,
         "buffer_m": args.buffer,
         "river_radius_m": args.river_radius,

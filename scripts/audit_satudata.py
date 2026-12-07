@@ -10,9 +10,9 @@ from datetime import datetime
 from pathlib import Path
 
 try:
-    from ._common import ROOT, read_csv, write_json
+    from ._common import DATA, read_csv, write_json
 except ImportError:
-    from _common import ROOT, read_csv, write_json
+    from _common import DATA, read_csv, write_json
 
 from km_flood_priority.core.normalize import normalize_name, parse_rw
 from km_flood_priority.core.validation import require_columns
@@ -78,7 +78,7 @@ def inspect_source(headers, rows, *, kelurahan="KAMPUNG MELAYU", kecamatan="JATI
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inputs", type=Path, nargs="+")
-    parser.add_argument("--output", type=Path, default=ROOT / "data/interim/satudata_audit.json")
+    parser.add_argument("--output", type=Path, default=DATA / "interim/satudata_audit.json")
     args = parser.parse_args(argv)
     reports = []
     for path in args.inputs:

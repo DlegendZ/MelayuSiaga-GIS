@@ -9,7 +9,7 @@ from scripts.audit_satudata import inspect_source
 from scripts.convert_satudata import convert
 from scripts.extract_ppid_pdf import draft_rows, draft_timur_2025
 from scripts.fetch_admin_boundaries import validate_rw
-from scripts.fetch_osm import convert_elements, overpass_query
+from scripts.fetch_osm import convert_elements, overpass_query, tile_bboxes
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -279,3 +279,10 @@ def test_rw_numbers_must_be_unique():
 def test_overpass_bbox_validation():
     with pytest.raises(ValueError, match="bbox"):
         overpass_query([1, 2, 0, 3])
+
+
+def test_tiles_cover_the_bbox_without_gaps():
+    strips = tile_bboxes([-6.3, 106.8, -6.2, 106.9], 3)
+    assert [s[1] for s in strips][0] == 106.8 and strips[-1][3] == pytest.approx(106.9)
+    assert all(a[3] == pytest.approx(b[1]) for a, b in zip(strips, strips[1:], strict=False))
+    assert {(s[0], s[2]) for s in strips} == {(-6.3, -6.2)}

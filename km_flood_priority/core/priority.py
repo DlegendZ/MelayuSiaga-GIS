@@ -53,7 +53,7 @@ def compute_priority(
     *,
     access=None,
     scenario_rw=None,
-    terrain=None,
+    factors=None,
     parameters=None,
     kelurahan="KAMPUNG MELAYU",
     run_id="",
@@ -129,19 +129,27 @@ def compute_priority(
         )
         for rank, row in enumerate(in_class, start=1):
             row.rank_in_class = rank
-    missing = None if terrain is None else sorted(set(rw_numbers) - set(terrain))
+    missing = None if factors is None else sorted(set(rw_numbers) - set(factors))
     if missing:
-        raise ValueError(f"Terrain table has no row for RW {missing}")
-    weight = parameters.terrain_weight
+        raise ValueError(f"Factor table has no row for RW {missing}")
+    w_flood, w_terrain = parameters.flood_prone_weight, parameters.terrain_weight
     for row in rows:
-        row.historical_score = round(CLASS_SCORE[row.priority_class], 3)
-        if terrain is None:
+        record = CLASS_SCORE[row.priority_class]
+        row.historical_score = round(record, 3)
+        if factors is None:
             row.final_score = row.historical_score
-        else:
-            row.terrain_score = round(terrain[row.rw_no], 3)
-            row.final_score = round(
-                (1 - weight) * CLASS_SCORE[row.priority_class] + weight * terrain[row.rw_no], 3
-            )
+            continue
+        factor = factors[row.rw_no]
+        terrain = factor.low_share * (1 - parameters.embankment_reduction * factor.embankment_share)
+        row.flood_prone_score = round(factor.flood_prone_share, 3)
+        row.terrain_score = round(terrain, 3)
+        row.embankment_share = round(factor.embankment_share, 3)
+        row.final_score = round(
+            (1 - w_flood - w_terrain) * record
+            + w_flood * factor.flood_prone_share
+            + w_terrain * terrain,
+            3,
+        )
     by_score = sorted(rows, key=lambda row: (-row.final_score, *evidence_order(row)))
     for rank, row in enumerate(by_score, start=1):
         row.final_rank = rank

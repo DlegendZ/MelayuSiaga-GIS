@@ -222,15 +222,32 @@ class PriorityParameters:
     rec_high: int = 3
     rec_med: int = 2
     depth_high_cm: int = 50
-    terrain_weight: float = 0.25
+    flood_prone_weight: float = 0.2
+    terrain_weight: float = 0.2
+    embankment_reduction: float = 0.0
 
     def __post_init__(self):
         if self.episode_gap_days < 0 or self.depth_high_cm < 0:
             raise ValueError("Episode gap and depth threshold must be non-negative")
         if self.rec_med < 1 or self.rec_high < self.rec_med:
             raise ValueError("Recurrence thresholds must satisfy 1 <= REC_MED <= REC_HIGH")
-        if not 0 <= self.terrain_weight <= 1:
-            raise ValueError("TERRAIN_WEIGHT must be between 0 and 1")
+        weights = (self.flood_prone_weight, self.terrain_weight)
+        if min(weights) < 0 or sum(weights) > 1:
+            raise ValueError("FLOOD_PRONE_WEIGHT and TERRAIN_WEIGHT must be >= 0 and sum to <= 1")
+        if not 0 <= self.embankment_reduction <= 1:
+            raise ValueError("EMBANKMENT_REDUCTION must be between 0 and 1")
+
+
+@dataclass(frozen=True)
+class RwFactors:
+    low_share: float
+    flood_prone_share: float
+    embankment_share: float
+
+    def __post_init__(self):
+        for name in ("low_share", "flood_prone_share", "embankment_share"):
+            if not 0 <= getattr(self, name) <= 1:
+                raise ValueError(f"{name} must be between 0 and 1")
 
 
 @dataclass
@@ -253,7 +270,9 @@ class PriorityRecord:
     class_reason: str = ""
     rank_in_class: int | None = None
     historical_score: float | None = None
+    flood_prone_score: float | None = None
     terrain_score: float | None = None
+    embankment_share: float | None = None
     final_score: float | None = None
     final_rank: int | None = None
     source_refs: str = ""

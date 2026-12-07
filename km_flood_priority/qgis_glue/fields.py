@@ -63,7 +63,15 @@ PRIORITY_FIELDS = [
         else "date"
         if name in {"first_date", "last_date"}
         else "real"
-        if name in {"low_conf_share", "historical_score", "terrain_score", "final_score"}
+        if name
+        in {
+            "low_conf_share",
+            "historical_score",
+            "flood_prone_score",
+            "terrain_score",
+            "embankment_share",
+            "final_score",
+        }
         else "str",
     )
     for name in PriorityRecord.__dataclass_fields__

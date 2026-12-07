@@ -13,17 +13,17 @@ from qgis.core import (
     QgsProcessingParameterString,
 )
 
-from ..core.normalize import parse_rw
+from ..core.normalize import normalize_name, parse_rw
 from ..core.priority import compute_priority
 from ..core.schema import PriorityParameters
 from ..qgis_glue.fields import PRIORITY_FIELDS
 from ..qgis_glue.io import (
     access_from_source,
     events_from_source,
+    factors_from_csv,
     make_layer,
     output_layer,
     rw_units,
-    terrain_from_csv,
     value,
 )
 from .base import KMFloodAlgorithm
@@ -35,14 +35,16 @@ class ComputePriorityAlgorithm(KMFloodAlgorithm):
         "Aggregate normalized countable records and distinct episodes by RW, keeping maximum "
         "depth and evidence gaps separate. Classify HIGH/MEDIUM/VERIFY/NO_RECORD using the "
         "displayed thresholds and worst event access. Scenario RW lists are comparators only. "
-        "An optional terrain table (scripts/terrain_context.py) adds final_score = "
-        "(1 - TERRAIN_WEIGHT) x class score + TERRAIN_WEIGHT x low-ground share, and "
-        "final_rank. Terrain never changes the class. Outputs are RW polygons and a table "
-        "including an unassigned summary row."
+        "An optional factor table (scripts/terrain_context.py) adds final_score = "
+        "(1 - FLOOD_PRONE_WEIGHT - TERRAIN_WEIGHT) x class score + FLOOD_PRONE_WEIGHT x OSM "
+        "flood-prone share + TERRAIN_WEIGHT x low-ground share x (1 - EMBANKMENT_REDUCTION x "
+        "embankment share), and final_rank. Factors never change the class. Outputs are RW "
+        "polygons and a table including an unassigned summary row."
     )
 
     def initAlgorithm(self, config=None):
         self.add_rw()
+        self.add_area()
         self.addParameter(QgsProcessingParameterFeatureSource("EVENTS", "Normalized events"))
         self.addParameter(
             QgsProcessingParameterFeatureSource("ACCESS", "Access by RW and date", optional=True)
@@ -65,22 +67,27 @@ class ComputePriorityAlgorithm(KMFloodAlgorithm):
             )
         self.addParameter(
             QgsProcessingParameterFile(
-                "TERRAIN_CSV",
-                "Terrain table (rw_no, share_low) for final_score",
+                "FACTORS_CSV",
+                "Factor table (rw_no, share_low, flood_prone_share, embankment_share)",
                 extension="csv",
                 optional=True,
             )
         )
-        self.addParameter(
-            QgsProcessingParameterNumber(
-                "TERRAIN_WEIGHT",
-                "Terrain weight in final_score",
-                QgsProcessingParameterNumber.Double,
-                0.25,
-                minValue=0,
-                maxValue=1,
+        for key, label, default in (
+            ("FLOOD_PRONE_WEIGHT", "OSM flood-prone weight in final_score", 0.2),
+            ("TERRAIN_WEIGHT", "Terrain weight in final_score", 0.2),
+            ("EMBANKMENT_REDUCTION", "Terrain reduction behind a full embankment", 0.0),
+        ):
+            self.addParameter(
+                QgsProcessingParameterNumber(
+                    key,
+                    label,
+                    QgsProcessingParameterNumber.Double,
+                    default,
+                    minValue=0,
+                    maxValue=1,
+                )
             )
-        )
         self.addParameter(
             QgsProcessingParameterString(
                 "RUN_ID", "Run identifier (blank: new UUID)", "", optional=True
@@ -131,17 +138,28 @@ class ComputePriorityAlgorithm(KMFloodAlgorithm):
                         ("depth_high_cm", "DEPTH_HIGH_CM"),
                     )
                 },
-                terrain_weight=self.parameterAsDouble(parameters, "TERRAIN_WEIGHT", context),
+                **{
+                    target: self.parameterAsDouble(parameters, key, context)
+                    for target, key in (
+                        ("flood_prone_weight", "FLOOD_PRONE_WEIGHT"),
+                        ("terrain_weight", "TERRAIN_WEIGHT"),
+                        ("embankment_reduction", "EMBANKMENT_REDUCTION"),
+                    )
+                },
             )
-            terrain = terrain_from_csv(self.parameterAsFile(parameters, "TERRAIN_CSV", context))
+            factors = factors_from_csv(self.parameterAsFile(parameters, "FACTORS_CSV", context))
             run_id = self.parameterAsString(parameters, "RUN_ID", context) or str(uuid.uuid4())
-            kelurahan = events[0].kelurahan if events else ""
+            kelurahan = (
+                events[0].kelurahan
+                if events
+                else normalize_name(self.parameterAsString(parameters, "KELURAHAN", context))
+            )
             result = compute_priority(
                 events,
                 set(units),
                 access=access,
                 scenario_rw=scenario_rw,
-                terrain=terrain,
+                factors=factors,
                 parameters=rules,
                 kelurahan=kelurahan,
                 run_id=run_id,

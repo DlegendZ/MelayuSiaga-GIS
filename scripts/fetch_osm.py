@@ -8,9 +8,9 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 try:
-    from ._common import ROOT, get_json, save_snapshot, write_csv, write_json
+    from ._common import DATA, get_json, save_snapshot, write_csv, write_json
 except ImportError:
-    from _common import ROOT, get_json, save_snapshot, write_csv, write_json
+    from _common import DATA, get_json, save_snapshot, write_csv, write_json
 
 from km_flood_priority.core.schema import SAFE_POINT_COLUMNS
 
@@ -99,12 +99,40 @@ def convert_elements(elements, source_id):
     return roads, buildings, candidates
 
 
+def tile_bboxes(bbox, tiles):
+    """Split a south,west,north,east bbox into west-to-east strips."""
+    south, west, north, east = bbox
+    width = (east - west) / tiles
+    return [[south, west + i * width, north, west + (i + 1) * width] for i in range(tiles)]
+
+
+def fetch_tiles(endpoint, bbox, tiles):
+    """Fetch each strip and merge elements by OSM type and id; return (data, raw, url)."""
+    elements, seen = [], set()
+    for part in tile_bboxes(bbox, tiles):
+        data, _, url = get_json(
+            endpoint, payload=urlencode({"data": overpass_query(part)}).encode(), timeout=150
+        )
+        if data.get("remark"):
+            raise ValueError(f"Overpass incomplete response: {data['remark']}")
+        for element in data.get("elements", []):
+            key = (element["type"], element["id"])
+            if key not in seen:
+                seen.add(key)
+                elements.append(element)
+    merged = {"elements": elements, "tiles": tiles}
+    return merged, json.dumps(merged).encode(), f"{url} ({tiles} tiles)"
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bbox", help="south,west,north,east; use the 1000 m metric-buffer bbox")
-    parser.add_argument("--bbox-file", type=Path, default=ROOT / "data/interim/network_bbox.json")
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "data/raw/osm")
+    parser.add_argument("--bbox-file", type=Path, default=DATA / "interim/network_bbox.json")
+    parser.add_argument("--output-dir", type=Path, default=DATA / "raw/osm")
     parser.add_argument("--endpoint", default=ENDPOINT)
+    parser.add_argument(
+        "--tiles", type=int, default=1, help="Split the bbox into N strips for busy servers"
+    )
     parser.add_argument(
         "--date", default=datetime.now(timezone(timedelta(hours=7))).strftime("%Y%m%d")
     )
@@ -118,11 +146,14 @@ def main(argv=None):
     if len(bbox) != 4:
         parser.error("--bbox requires four numbers")
     query = overpass_query(bbox)
-    data, raw, url = get_json(
-        args.endpoint, payload=urlencode({"data": query}).encode(), timeout=150
-    )
-    if data.get("remark"):
-        raise ValueError(f"Overpass incomplete response: {data['remark']}")
+    if args.tiles == 1:
+        data, raw, url = get_json(
+            args.endpoint, payload=urlencode({"data": query}).encode(), timeout=150
+        )
+        if data.get("remark"):
+            raise ValueError(f"Overpass incomplete response: {data['remark']}")
+    else:
+        data, raw, url = fetch_tiles(args.endpoint, bbox, args.tiles)
     roads, buildings, candidates = convert_elements(data.get("elements", []), f"OSM-{args.date}")
     if not roads:
         raise ValueError("Overpass returned no usable roads")
@@ -143,7 +174,7 @@ def main(argv=None):
                 "features": features,
             },
         )
-    write_csv(ROOT / "data/interim/safe_point_candidates_osm.csv", SAFE_POINT_COLUMNS, candidates)
+    write_csv(DATA / "interim/safe_point_candidates_osm.csv", SAFE_POINT_COLUMNS, candidates)
     print(
         f"Saved {len(roads)} roads, {len(buildings)} buildings, "
         f"{len(candidates)} unverified candidates"

@@ -13,6 +13,7 @@ data/raw/**
 data/interim/**
 data/clean/**
 data/processed/**
+data/corridor/**
 !data/**/.gitkeep
 !data/**/README.md
 km_flood_priority/sample_data/*.gpkg

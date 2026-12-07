@@ -10,22 +10,24 @@ import tempfile
 from pathlib import Path
 
 try:
-    from ._common import ROOT, write_json
+    from ._common import DATA, ROOT, write_json
 except ImportError:
-    from _common import ROOT, write_json
+    from _common import DATA, ROOT, write_json
 
 DEFAULT_IMAGE = "qgis/qgis:3.44.15-noble"
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inputs", type=Path, default=ROOT / "data/processed/inputs.gpkg")
-    parser.add_argument("--events", type=Path, default=ROOT / "data/processed/events_all.csv")
-    parser.add_argument("--sources", type=Path, default=ROOT / "data/clean/sources.csv")
+    parser.add_argument("--inputs", type=Path, default=DATA / "processed/inputs.gpkg")
+    parser.add_argument("--events", type=Path, default=DATA / "processed/events_all.csv")
+    parser.add_argument("--sources", type=Path, default=DATA / "clean/sources.csv")
     parser.add_argument("--closures", type=Path)
-    parser.add_argument("--terrain", type=Path, help="terrain_context.py table for final_score")
-    parser.add_argument("--terrain-weight", type=float, default=0.25)
-    parser.add_argument("--output", type=Path, default=ROOT / "data/processed/results.gpkg")
+    parser.add_argument("--factors", type=Path, help="terrain_context.py factor table")
+    parser.add_argument("--flood-prone-weight", type=float, default=0.2)
+    parser.add_argument("--terrain-weight", type=float, default=0.2)
+    parser.add_argument("--embankment-reduction", type=float, default=0.0)
+    parser.add_argument("--output", type=Path, default=DATA / "processed/results.gpkg")
     parser.add_argument("--kelurahan", default="KAMPUNG MELAYU")
     parser.add_argument("--kecamatan", default="JATINEGARA")
     parser.add_argument("--episode-gap-days", type=int, default=2)
@@ -92,9 +94,10 @@ def main(argv=None):
         ]
         if args.closures:
             command.extend(["--closures", mounted(args.closures)])
-        if args.terrain:
-            command.extend(["--terrain", mounted(args.terrain)])
-        command.extend(["--terrain-weight", str(args.terrain_weight)])
+        if args.factors:
+            command.extend(["--factors", mounted(args.factors)])
+        for flag in ("flood_prone_weight", "terrain_weight", "embankment_reduction"):
+            command.extend([f"--{flag.replace('_', '-')}", str(getattr(args, flag))])
         if args.use_unverified_safe_points:
             command.append("--use-unverified-safe-points")
         if args.overwrite:
@@ -119,13 +122,15 @@ def main(argv=None):
         "REC_MED": args.rec_med,
         "DEPTH_HIGH_CM": args.depth_high_cm,
         "USE_UNVERIFIED_SAFE_POINTS": args.use_unverified_safe_points,
+        "FLOOD_PRONE_WEIGHT": args.flood_prone_weight,
         "TERRAIN_WEIGHT": args.terrain_weight,
+        "EMBANKMENT_REDUCTION": args.embankment_reduction,
         "OVERWRITE": args.overwrite,
     }
     if args.closures:
         inputs["CLOSURES_CSV"] = str(args.closures.resolve())
-    if args.terrain:
-        inputs["TERRAIN_CSV"] = str(args.terrain.resolve())
+    if args.factors:
+        inputs["FACTORS_CSV"] = str(args.factors.resolve())
     with tempfile.TemporaryDirectory(prefix="km-flood-qgis-") as temporary:
         environment = {
             **os.environ,

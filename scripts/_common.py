@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -10,6 +11,8 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
+# KMFLOOD_DATA lets one checkout hold a separate data tree per kelurahan.
+DATA = Path(os.environ.get("KMFLOOD_DATA") or ROOT / "data").resolve()
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 

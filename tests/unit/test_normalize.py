@@ -3,6 +3,7 @@ from datetime import date
 import pytest
 
 from km_flood_priority.core.normalize import normalize_name, parse_depth, parse_rw
+from km_flood_priority.core.schema import EVENT_COLUMNS
 from km_flood_priority.core.validation import NoValidRowsError, SchemaError
 
 
@@ -89,6 +90,11 @@ def test_zero_valid_rows_fails_with_report(raw_event, importer):
     with pytest.raises(NoValidRowsError) as exc:
         importer([{**raw_event, "event_date": "invalid"}])
     assert exc.value.result.issues[0].code == "bad_date"
+
+
+def test_empty_input_means_no_recorded_events(importer):
+    result = importer([], columns=EVENT_COLUMNS)
+    assert (result.events, result.summary["rows_in"], result.summary["errors"]) == ([], 0, 0)
 
 
 def test_unknown_rw_preserved_as_unassigned(raw_event, importer):

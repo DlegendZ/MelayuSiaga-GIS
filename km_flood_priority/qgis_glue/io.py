@@ -26,6 +26,7 @@ from ..core.schema import (
     Event,
     Origin,
     Road,
+    RwFactors,
     SafePoint,
 )
 from ..core.validation import require_columns
@@ -195,20 +196,23 @@ def date_value(item):
     return parse_date(str(item))
 
 
-def terrain_from_csv(path):
-    """Read rw_no -> share_low from a terrain_context.py table; blank path means no terrain."""
+FACTOR_COLUMNS = ("share_low", "flood_prone_share", "embankment_share")
+
+
+def factors_from_csv(path):
+    """Read rw_no -> RwFactors from a terrain_context.py table; a blank path means no factors."""
     if not path:
         return None
     with Path(path).open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
-        require_columns(reader.fieldnames or [], ["rw_no", "share_low"])
-        terrain = {}
+        require_columns(reader.fieldnames or [], ["rw_no", *FACTOR_COLUMNS])
+        factors = {}
         for row in reader:
-            rw_no, share = int(row["rw_no"]), float(row["share_low"])
-            if not 0 <= share <= 1 or rw_no in terrain:
-                raise ValueError(f"Terrain row for RW {rw_no} is duplicated or outside 0-1")
-            terrain[rw_no] = share
-    return terrain
+            rw_no = int(row["rw_no"])
+            if rw_no in factors:
+                raise ValueError(f"Factor table repeats RW {rw_no}")
+            factors[rw_no] = RwFactors(*(float(row[name]) for name in FACTOR_COLUMNS))
+    return factors
 
 
 def events_from_source(source):

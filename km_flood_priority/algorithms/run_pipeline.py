@@ -124,7 +124,8 @@ class RunPipelineAlgorithm(KMFloodAlgorithm):
         }
         for key in ("EPISODE_GAP_DAYS", "REC_HIGH", "REC_MED", "DEPTH_HIGH_CM"):
             settings[key] = self.parameterAsInt(parameters, key, context)
-        settings["TERRAIN_WEIGHT"] = self.parameterAsDouble(parameters, "TERRAIN_WEIGHT", context)
+        for key in ("FLOOD_PRONE_WEIGHT", "TERRAIN_WEIGHT", "EMBANKMENT_REDUCTION"):
+            settings[key] = self.parameterAsDouble(parameters, key, context)
         settings["SNAP_TOLERANCE_M"] = self.parameterAsDouble(
             parameters, "SNAP_TOLERANCE_M", context
         )

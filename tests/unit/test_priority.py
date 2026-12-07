@@ -5,7 +5,7 @@ import pytest
 
 from km_flood_priority.core.episodes import group_episodes
 from km_flood_priority.core.priority import compute_priority
-from km_flood_priority.core.schema import AccessRecord, Event, PriorityParameters
+from km_flood_priority.core.schema import AccessRecord, Event, PriorityParameters, RwFactors
 
 
 def event(rw=4, when="2025-03-04", depth=None, confidence="RW", **kwargs):
@@ -194,17 +194,39 @@ def test_custom_thresholds_and_no_mutation():
     assert records == before
 
 
-def test_terrain_orders_units_without_overriding_recorded_evidence():
+def factors(low=0.0, flood=0.0, bank=0.0):
+    return RwFactors(low, flood, bank)
+
+
+def test_factors_order_units_without_overriding_recorded_evidence():
     events = recurrent(4, depth=60) + [event(7, "2025-03-04", depth=60)]
-    terrain = {4: 0.2, 7: 0.4, 2: 0.9, 3: 0.1}
-    rows = compute_priority(events, [2, 3, 4, 7], terrain=terrain).polygons
+    table = {4: factors(0.2), 7: factors(0.4), 2: factors(0.9, flood=1.0), 3: factors(0.1)}
+    rows = compute_priority(events, [2, 3, 4, 7], factors=table).polygons
     by_rw = {row.rw_no: row for row in rows}
     assert [row.rw_no for row in sorted(rows, key=lambda r: r.final_rank)] == [4, 7, 2, 3]
-    assert by_rw[4].final_score == pytest.approx(0.75 * 1 + 0.25 * 0.2, abs=1e-3)
-    assert (by_rw[2].priority_class, by_rw[2].final_score) == ("NO_RECORD", 0.225)
+    assert by_rw[4].final_score == pytest.approx(0.6 + 0.2 * 0.2, abs=1e-3)
+    assert by_rw[2].final_score == pytest.approx(0.2 * 1.0 + 0.2 * 0.9, abs=1e-3)
+    assert by_rw[2].priority_class == "NO_RECORD"
 
 
-def test_without_terrain_final_score_is_the_class_score():
+def test_embankment_reduces_only_the_terrain_term():
+    table = {1: factors(1.0, flood=0.5, bank=1.0), 2: factors(1.0, flood=0.5, bank=0.0)}
+    rules = PriorityParameters(embankment_reduction=0.5)
+    rows = {
+        r.rw_no: r for r in compute_priority([], [1, 2], factors=table, parameters=rules).polygons
+    }
+    assert (rows[1].terrain_score, rows[2].terrain_score) == (0.5, 1.0)
+    assert (rows[1].final_score, rows[2].final_score) == (0.2, 0.3)
+    assert rows[1].final_rank == 2
+
+
+def test_embankment_has_no_effect_by_default():
+    table = {1: factors(1.0, bank=1.0), 2: factors(1.0, bank=0.0)}
+    rows = {r.rw_no: r for r in compute_priority([], [1, 2], factors=table).polygons}
+    assert rows[1].final_score == rows[2].final_score == 0.2
+
+
+def test_without_factors_final_score_is_the_class_score():
     rows = compute_priority(recurrent(4, depth=60), [4, 5]).polygons
     assert [(r.rw_no, r.historical_score, r.terrain_score, r.final_score) for r in rows] == [
         (4, 1.0, None, 1.0),
@@ -212,12 +234,24 @@ def test_without_terrain_final_score_is_the_class_score():
     ]
 
 
-def test_terrain_table_must_cover_every_rw():
+def test_factor_table_must_cover_every_rw():
     with pytest.raises(ValueError, match=r"no row for RW \[5\]"):
-        compute_priority(recurrent(4), [4, 5], terrain={4: 0.5})
+        compute_priority(recurrent(4), [4, 5], factors={4: factors(0.5)})
 
 
-@pytest.mark.parametrize("weight", [-0.1, 1.1])
-def test_terrain_weight_bounds(weight):
-    with pytest.raises(ValueError, match="TERRAIN_WEIGHT"):
-        PriorityParameters(terrain_weight=weight)
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"terrain_weight": -0.1},
+        {"flood_prone_weight": 0.6, "terrain_weight": 0.5},
+        {"embankment_reduction": 1.5},
+    ],
+)
+def test_factor_parameter_bounds(kwargs):
+    with pytest.raises(ValueError, match="WEIGHT|REDUCTION"):
+        PriorityParameters(**kwargs)
+
+
+def test_factor_shares_must_be_fractions():
+    with pytest.raises(ValueError, match="flood_prone_share"):
+        RwFactors(0.5, 1.2, 0.0)
