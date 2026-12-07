@@ -529,3 +529,22 @@ no-push instruction; this update does not claim global Phase 5/6 acceptance.
 4. All 14 QGIS integration tests pass on local QGIS 3.44.15, run with pytest from a scratch
    folder outside QGIS. Not yet done: QGIS 4.2.3 integration tests (they need Docker), a
    v1.1.0 release, and group acceptance of the changed output.
+
+## 2026-12-07 — Ciliwung corridor and OSM factors
+
+1. The study area grew from Kampung Melayu to the ten Jakarta Timur kelurahan along the
+   Ciliwung (1,735 ha, 105 RW), selected by `scripts/select_corridor.py`.
+2. Scripts take a `KMFLOOD_DATA` data root and kelurahan arguments, so
+   `scripts/run_corridor.py` runs the existing chain per kelurahan. `fetch_osm.py --tiles`
+   splits busy queries. Overpass mirrors returned 502s and a server-side database error
+   during the run, so some kelurahan needed several retries. Kampung Melayu reuses the
+   2026-12-07 clean-clone snapshot.
+3. 85 new PPID rows for five kelurahan were transcribed by Claude Opus and checked cell by
+   cell by Claude Sonnet: 85 matches, no missed or extra rows.
+4. The factor table adds the OSM flood-prone share F and the embankment share P. The final
+   score is 0.6 H + 0.2 F + 0.2 T (1 - r P) with r = 0, because embanked and unembanked RW
+   have 2025 records at similar rates. Weight checks and the evidence table are in
+   [METHODOLOGY → Final score](METHODOLOGY.md#final-score).
+5. Plugin fixes found on the way: an empty event file now means "no records" instead of an
+   error, and `compute_priority` takes KELURAHAN so a no-record kelurahan keeps its name.
+6. Checks: 132 unit tests and 14 QGIS 3.44.15 integration tests pass.

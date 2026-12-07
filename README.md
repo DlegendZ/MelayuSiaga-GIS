@@ -235,6 +235,13 @@ file. F1 needs the separate official locator acquisition:
 parameters and versions are recorded in `run_info`. Code is deterministic at the
 table level; UUID/timestamps are intentionally new for each run.
 
+## Ciliwung corridor study
+
+The plugin runs one kelurahan at a time. `scripts/run_corridor.py` runs it for all ten
+Jakarta Timur kelurahan along the Ciliwung and merges the results into one corridor ranking
+of 105 RW. The steps, the selection rule, the factor table and the weights are in
+[METHODOLOGY → Ciliwung corridor](docs/METHODOLOGY.md#ciliwung-corridor).
+
 ## Data sources and licenses
 
 See [DATA_SOURCES](docs/DATA_SOURCES.md) for URLs, precision, dates and SHA-256s.

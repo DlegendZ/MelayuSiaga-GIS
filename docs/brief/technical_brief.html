@@ -49,44 +49,47 @@ table.rank th:first-child, table.rank td:first-child { text-align: left; font-we
 .formula .cond { color: #1b1f24; }
 .formula i { font-style: italic; }
 .formula .where { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 7.6pt; color: #3d4a55; margin-top: 0.5mm; }
+.corridor { display: grid; grid-template-columns: 56mm 1fr; gap: 0 5mm; align-items: start; }
+.corridor figure img { border: 0.4pt solid #c9d3db; }
+table.top td, table.top th { padding: 0.35mm 1mm; font-size: 7.4pt; }
+table.top td.num { text-align: right; }
 </style>
 </head>
 <body>
 
 <section class="page">
 <h1>KM Flood Priority</h1>
-<div class="subtitle">Ranking the RW of Kampung Melayu for flood-record verification</div>
+<div class="subtitle">Ranking the RW along the Ciliwung in Jakarta Timur for flood-record verification</div>
 <div class="byline">Raynald Arvan Lim · Alden Viriya Tanudjaja · Moses Handoyo · BINUS GIS Final Project · Kota Administrasi Jakarta Timur</div>
 
 <div class="cols wide-left">
 <div>
 <h2>Problem</h2>
-<p>Kampung Melayu lies on the Ciliwung floodplain and appears repeatedly in Jakarta flood reports. The reports list addresses, dates and depths. They do not tell a field team which RW to check first. Daily report rows split one flood into several events, one row often names two RW, and no source lists verified evacuation points or dated road closures.</p>
-<p>KM Flood Priority is a QGIS plugin that orders the RW for field verification from traceable records and writes the reason for each class. It summarizes recorded floods. It does not predict flooding, and it never labels an RW or a route as safe.</p>
+<p>The kelurahan along the Kali Ciliwung appear in Jakarta flood reports again and again. The reports list addresses, dates and depths. They do not tell a field team which RW to check first. Daily report rows split one flood into several events, one row often names two RW, and no source lists verified evacuation points or dated road closures.</p>
+<p>KM Flood Priority is a QGIS plugin that orders RW for field verification from traceable records, adds independent flood evidence and terrain, and writes the reason for each class. It does not predict flooding, and it never labels an RW or a route as safe.</p>
 
 <h2>Study area</h2>
-<p>The study covers Kelurahan Kampung Melayu in Kecamatan Jatinegara. Official indicative DKI polygons give <b>nine RW covering 47.99 ha</b>, measured in EPSG:32748 (UTM 48S). The road network extends 1,000 m beyond the kelurahan, because roads and shelters can lie just outside it. Cipinang Melayu in Kecamatan Makasar is a different kelurahan.</p>
+<p>The study covers every Jakarta Timur kelurahan whose official polygon lies within 50 m of the Ciliwung along at least 500 m of river: <b>10 kelurahan, 105 RW and 1,735 ha</b> in Kecamatan Jatinegara, Kramat Jati, Matraman and Pasar Rebo. The river forms the city's western boundary. All analysis runs in EPSG:32748, and each road network extends 1,000 m beyond its kelurahan.</p>
 </div>
 <figure>
-<img src="../figures/F1_locator.png" alt="Locator map of Kampung Melayu within Kota Jakarta Timur">
-<figcaption>F1. Kampung Melayu among the 65 kelurahan of Kota Jakarta Timur (DKI indicative boundaries, 2026-10-13).</figcaption>
+<img src="../figures/F1_corridor_locator.png" alt="The ten corridor kelurahan along the Ciliwung within Kota Jakarta Timur">
+<figcaption>F1. The 10 corridor kelurahan among the 65 kelurahan of Kota Jakarta Timur (DKI indicative boundaries, 2026-12-07).</figcaption>
 </figure>
 </div>
 
 <h2>Data</h2>
 <table>
 <tr><th>Source</th><th class="date">Retrieved</th><th>Use in the analysis</th></tr>
-<tr><td>PPID Kota Jakarta Timur, 2025 flood recap (PDF)</td><td class="date">2026-10-12</td><td>28 Kampung Melayu address rows, expanded to 56 RW rows. Each row cites its page, table and source NO.</td></tr>
-<tr><td>DKI indicative RW and kelurahan boundaries (ArcGIS REST)</td><td class="date">2026-10-12</td><td>Nine RW reporting units and the study extent.</td></tr>
-<tr><td>© OpenStreetMap contributors, ODbL (Overpass)</td><td class="date">2026-10-12</td><td>3,154 road features, 34,617 buildings, 440 unverified candidate points, and the Ciliwung centerline.</td></tr>
-<tr><td>FABDEM v1-2 bare-earth DEM, 30 m (CC BY-NC-SA 4.0)</td><td class="date">2026-12-07</td><td>Terrain term of the final score. Never changes a class.</td></tr>
-<tr><td>Satu Data Jakarta flood exports, 2019–2020</td><td class="date">2026-10-12</td><td>Context only. Their event dates are unverified.</td></tr>
+<tr><td>PPID Kota Jakarta Timur, 2025 flood recap (PDF)</td><td class="date">2026-12-07</td><td>113 address rows in 6 kelurahan, expanded to 208 RW rows. Each row cites its page, table and source NO.</td></tr>
+<tr><td>DKI indicative RW and kelurahan boundaries</td><td class="date">2026-12-07</td><td>105 RW reporting units and the 10 kelurahan extents.</td></tr>
+<tr><td>© OpenStreetMap contributors, ODbL</td><td class="date">2026-12-07</td><td>Roads, buildings and unverified candidate points per kelurahan. The Ciliwung line, 69 embankments, and 929 RT and RW boundaries tagged <code>flood_prone=yes</code> (last flood 2014).</td></tr>
+<tr><td>FABDEM v1-2 bare-earth DEM, 30 m (CC BY-NC-SA 4.0)</td><td class="date">2026-12-07</td><td>Terrain term of the final score.</td></tr>
 <tr><td>Verified safe points and dated closures</td><td class="date">none exist</td><td>Every access result is therefore UNKNOWN.</td></tr>
 </table>
-<p class="note">An AI assistant checked all 28 PPID rows under Raynald's delegation, and Raynald accepted them. Three Nihil impact pairs stay NULL. Source NO 15 and NO 20 report more evacuees than affected people. The table keeps the affected totals and notes the conflict. URLs and checksums are in <code>docs/DATA_SOURCES.md</code>.</p>
+<p class="note">One AI model transcribed the 85 new PPID rows and a second model checked every cell against the PDF, at Moses's request: 85 matches. The 28 Kampung Melayu rows were accepted earlier by Raynald. "Nihil" stays NULL, and affected totals are kept where evacuee totals are larger. Gedong p.6 NO 6 repeats a Balekambang street and is flagged. URLs and checksums are in <code>docs/DATA_SOURCES.md</code>.</p>
 
 <h2>GIS method</h2>
-<p>The plugin validates schema, dates, place names and source IDs. It splits each multi-RW row into one row per RW and keeps the provenance and the shared totals. For each RW it then computes three numbers and applies the class rule from top to bottom.</p>
+<p>For each kelurahan, the plugin validates schema, dates, place names and source IDs, splits each multi-RW row into one row per RW, and keeps the provenance and the shared totals. It then computes three numbers per RW and applies the class rule from top to bottom. A corridor script runs the plugin for all ten kelurahan and merges the results.</p>
 <div class="formula split">
 <div>
 <div class="lead">For one RW with distinct record dates <i>d</i><sub>1</sub> &lt; … &lt; <i>d<sub>n</sub></i></div>
@@ -102,81 +105,85 @@ table.rank th:first-child, table.rank td:first-child { text-align: left; font-we
 <tr><td class="cls">VERIFY</td><td>otherwise</td></tr>
 </table>
 </div>
-<div class="where" style="grid-column: 1 / -1">Within a class, RW rank by <i>E</i>, then <i>D</i>, then the latest date. All four thresholds are dialog parameters.</div>
 </div>
 <div class="cols">
 <figure>
 <img src="../figures/F3_method_flow.png" alt="Method flow: validate, expand to RW, group episodes, classify, test access, export">
-<figcaption>F3. Processing chain. Each step is one Processing algorithm, and a pipeline algorithm runs all five.</figcaption>
+<figcaption>F3. Processing chain for one kelurahan. Each step is a Processing algorithm.</figcaption>
 </figure>
 <div>
 <p>A flood that lasts three days appears as three daily rows, and grouping by <i>g</i> counts it once. NO_RECORD means the records hold nothing for that RW. It does not mean safe.</p>
-<p>Access testing builds an undirected metric road graph from a point inside each RW and snaps to roads within 50 m. Only verified targets and verified, dated closures count, and missing evidence yields UNKNOWN. The output GeoPackage holds the priority layer, reasons, validation issues, parameters, versions, run metadata and embedded styles.</p>
+<p>Access testing builds a metric road graph from a point inside each RW. Only verified targets and verified, dated closures count, so missing evidence yields UNKNOWN.</p>
 </div>
 </div>
-<p class="note">Reproduction. On 2026-12-07 an AI assistant, at Moses's request, ran a clean clone on a second Windows laptop. It downloaded every source again, re-checked all 28 PPID rows, and reproduced all nine RW classes. The run needed one fix, because the DKI boundary service had started rejecting queries that contain AND.</p>
+<p class="note">Reproduction. On 2026-12-07 an AI assistant, at Moses's request, ran a clean clone on a second Windows laptop and reproduced every Kampung Melayu class from freshly downloaded data, after fixing a new DKI server block on queries that contain AND.</p>
 </section>
 
 <section class="page">
 <h2 style="margin-top:0">Key spatial findings</h2>
-<div class="cols maps">
+<div class="corridor">
 <figure>
-<img src="../figures/F2_priority_map.png" alt="Verification-priority map of the nine RW of Kampung Melayu">
-<figcaption>F2. Verification priority by RW, PPID 2025. Colour summarizes a reporting unit. It does not show inundation extent or a uniform depth.</figcaption>
+<img src="../figures/F5_corridor_score.png" alt="Final score for the 105 RW of the Ciliwung corridor">
+<figcaption>F5. Final score for 105 RW. Numbers are corridor ranks. Colour summarizes a reporting unit, not inundation extent.</figcaption>
 </figure>
-<figure>
-<img src="../figures/F4_terrain_context.png" alt="Height above the Ciliwung across Kampung Melayu, with RW medians">
-<figcaption>F4. Height above the nearest Ciliwung point from FABDEM v1-2. Labels give each RW's median <i>h</i>. Outlines follow the F2 classes.</figcaption>
-</figure>
-</div>
-<ul class="two">
-<li><b>2 of 9 RW are <span class="high">HIGH</span>.</b> RW 04 and RW 05 each have 25 records, 16 episodes and a 300 cm maximum. All 25 rows are for one street, Jl. Kebon Pala II (RT 12–13 in RW 04, RT 10–11 in RW 05), so the two RW share these floods and their episodes cannot be added.</li>
-<li><b>2 RW are <span class="med">MEDIUM</span>.</b> RW 07 and RW 08 each have 3 records in 1 episode and a 300 cm maximum.</li>
-<li><b>5 RW are NO_RECORD.</b> Satu Data lists RW 01–03 and 06 as flooded in early 2020. Their NO_RECORD reflects a gap in the 2025 data, not an absence of flooding.</li>
-<li><b>All 9 RW have UNKNOWN access</b> across 252 RW-date rows. With no verified target, the plugin draws no routes.</li>
-<li><b>Robustness.</b> Without the five Genangan rows, RW 04 and RW 05 still have 15 episodes. All nine threshold combinations (<i>E</i> ≥ 2, 3 or 4 × <i>D</i> ≥ 30, 50 or 80 cm) keep every class.</li>
+<div>
+<ul>
+<li><b>10 RW are <span class="high">HIGH</span> and 8 are <span class="med">MEDIUM</span>.</b> The 10 HIGH RW sit in five kelurahan, Kampung Melayu, Bidara Cina, Cililitan, Cawang and Bale Kambang, each with 6 to 16 episodes and up to 420 cm recorded depth.</li>
+<li><b>87 RW are NO_RECORD.</b> Four kelurahan, Kebon Manggis, Baru, Cijantung and Kalisari, have no 2025 row at all. That is a gap in the records, not an absence of flooding.</li>
+<li><b>All 105 RW have UNKNOWN access.</b> No verified target exists, so the plugin draws no routes.</li>
+<li><b>OSM flood-prone tags agree with the records.</b> 11 of 46 RW that OSM marks flood-prone (share ≥ 0.5) have 2025 records, against 7 of 59 others (24% against 12%).</li>
+<li><b>Embankments show no clear effect.</b> 7 of 23 mostly embanked river-fronting RW have records, against 10 of 28 without (30% against 36%).</li>
 </ul>
+<table class="top">
+<tr><th>Rank</th><th>RW</th><th>Class</th><th>E</th><th>F</th><th>T</th><th>final</th></tr>
+<tr><td class="num">1</td><td>Kampung Melayu 04</td><td class="high">HIGH</td><td class="num">16</td><td class="num">0.99</td><td class="num">1.00</td><td class="num">0.998</td></tr>
+<tr><td class="num">2</td><td>Cililitan 07</td><td class="high">HIGH</td><td class="num">12</td><td class="num">1.00</td><td class="num">0.91</td><td class="num">0.982</td></tr>
+<tr><td class="num">3</td><td>Bidara Cina 07</td><td class="high">HIGH</td><td class="num">13</td><td class="num">1.00</td><td class="num">0.89</td><td class="num">0.978</td></tr>
+<tr><td class="num">4</td><td>Bidara Cina 03</td><td class="high">HIGH</td><td class="num">11</td><td class="num">1.00</td><td class="num">0.89</td><td class="num">0.978</td></tr>
+<tr><td class="num">5</td><td>Bidara Cina 11</td><td class="high">HIGH</td><td class="num">9</td><td class="num">0.99</td><td class="num">0.90</td><td class="num">0.978</td></tr>
+<tr><td class="num">6</td><td>Kampung Melayu 05</td><td class="high">HIGH</td><td class="num">16</td><td class="num">0.99</td><td class="num">0.89</td><td class="num">0.976</td></tr>
+<tr><td class="num">7</td><td>Cililitan 06</td><td class="high">HIGH</td><td class="num">10</td><td class="num">1.00</td><td class="num">0.77</td><td class="num">0.954</td></tr>
+<tr><td class="num">8</td><td>Bale Kambang 05</td><td class="high">HIGH</td><td class="num">6</td><td class="num">0.99</td><td class="num">0.75</td><td class="num">0.948</td></tr>
+<tr><td class="num">9</td><td>Cawang 03</td><td class="high">HIGH</td><td class="num">10</td><td class="num">1.00</td><td class="num">0.54</td><td class="num">0.908</td></tr>
+<tr><td class="num">10</td><td>Cawang 05</td><td class="high">HIGH</td><td class="num">13</td><td class="num">1.00</td><td class="num">0.42</td><td class="num">0.884</td></tr>
+<tr><td class="num">11</td><td>Cawang 08</td><td class="med">MEDIUM</td><td class="num">1</td><td class="num">0.99</td><td class="num">1.00</td><td class="num">0.798</td></tr>
+<tr><td class="num">12</td><td>Kampung Melayu 08</td><td class="med">MEDIUM</td><td class="num">1</td><td class="num">0.09</td><td class="num">1.00</td><td class="num">0.618</td></tr>
+</table>
+</div>
+</div>
 
 <h2>Why it floods, and the final score</h2>
 <div class="cols">
 <div>
-<p>All 28 PPID rows name the Kali Ciliwung as the source of the water, and 12 cite rising alert levels upstream at Katulampa or Depok. The river forms the kelurahan's western edge, every RW lies within 2 m of it, and in 8 of 9 RW more than 60% of the area sits less than 3 m above it.</p>
-<p>The final score adds this terrain to the record class. No published study gives weights for this pair, so a two-criterion AHP judgment sets them. Direct records count moderately more than a 30 m terrain proxy (Saaty value 3), which gives 0.75 and 0.25. Every terrain weight from 0.01 to 0.75 gives the same order.</p>
+<p>All 28 Kampung Melayu PPID rows name the Kali Ciliwung as the source of the water, and many cite rising alert levels upstream at Katulampa or Depok. Most corridor RW border the river or sit within a few metres of its level, so overflow reaches them first.</p>
+<p>The final score adds two independent signals to the record class. AHP pairwise judgment weights direct records 3 times either signal, with the two signals equal, which gives 0.6, 0.2 and 0.2 (consistency ratio 0). Across 273 tested weightings, at least 8 of the default top 10 stay in the top 10 in 267.</p>
 </div>
 <div class="formula">
-<div class="lead">Height above the river, terrain score and final score</div>
-<i>h</i>(<i>x</i>) = <i>z</i>(<i>x</i>) − <i>z<sub>r</sub></i>(<i>s</i>*), &nbsp; <i>z<sub>r</sub></i>(<i>s</i>) = min <i>z</i>(<i>y</i>) over ‖<i>y</i> − <i>s</i>‖ ≤ 30 m<br>
-<i>T</i> = #{ <i>x</i> ∈ RW : <i>h</i>(<i>x</i>) ≤ 3 m } / #{ <i>x</i> ∈ RW }<br>
-final = 0.75 <i>H</i> + 0.25 <i>T</i>, &nbsp; <i>H</i> = 0, ⅓, ⅔, 1 for NO_RECORD, VERIFY, MEDIUM, HIGH
-<div class="where"><i>z</i> is FABDEM elevation on a 10 m grid and <i>s</i>* the nearest centerline point (sampled every 10 m). A 30 m DEM has metre-level error and misses embankments and drains, so terrain never changes a class.</div>
+<div class="lead">Final score for one RW</div>
+final = 0.6 <i>H</i> + 0.2 <i>F</i> + 0.2 <i>T</i> (1 − <i>r P</i>)<br>
+<i>H</i> = 0, ⅓, ⅔, 1 for NO_RECORD, VERIFY, MEDIUM, HIGH<br>
+<i>T</i> = share of cells with <i>h</i> ≤ 3 m, &nbsp;<i>h</i>(<i>x</i>) = <i>z</i>(<i>x</i>) − <i>z<sub>r</sub></i>(<i>s</i>*)
+<div class="where"><i>F</i> is the RW area share inside OSM flood-prone boundaries. <i>P</i> is the share of river frontage with an OSM embankment. <i>r</i> = 0 by default because the records show no clear protective effect. <i>z</i> is FABDEM elevation, <i>z<sub>r</sub></i> the lowest DEM value within 30 m of the nearest centerline point <i>s</i>*. Factors never change a class.</div>
 </div>
 </div>
-<table class="rank">
-<tr><th>Final rank</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr>
-<tr><td>RW</td><td>04</td><td>05</td><td>07</td><td>08</td><td>03</td><td>02</td><td>09</td><td>01</td><td>06</td></tr>
-<tr><td>Class</td><td class="high">HIGH</td><td class="high">HIGH</td><td class="med">MEDIUM</td><td class="med">MEDIUM</td><td class="none">NO_REC.</td><td class="none">NO_REC.</td><td class="none">NO_REC.</td><td class="none">NO_REC.</td><td class="none">NO_REC.</td></tr>
-<tr><td>final_score</td><td>1.000</td><td>0.973</td><td>0.750</td><td>0.750</td><td>0.237</td><td>0.233</td><td>0.207</td><td>0.165</td><td>0.115</td></tr>
-</table>
 
 <div class="cols">
 <div>
 <h2>Recommendations</h2>
 <ul>
-<li>Visit the cited Kebon Pala II addresses in RW 04 and RW 05 first, then RW 07 and RW 08, and check drainage and household preparedness there.</li>
-<li>Ask the NO_RECORD RW, starting with RW 03 and RW 02, whether 2025 floods went unreported.</li>
+<li>Verify the HIGH RW in corridor-rank order, starting with Kampung Melayu 04, Cililitan 07 and Bidara Cina 07, and check drainage and preparedness at the cited addresses.</li>
+<li>Ask the four kelurahan without 2025 rows, and NO_RECORD RW with high <i>F</i>, whether floods went unreported.</li>
 <li>Collect source-backed safe points with capacity, and dated road closures, so the pipeline can replace UNKNOWN with tested access.</li>
 <li>Require RW and RT on every future flood report.</li>
 </ul>
-
 <h2>Product</h2>
-<p>The plugin adds five Processing algorithms and an offline pipeline to QGIS. Version 1.1.0 writes final_score and final_rank to the priority layer. It passes 126 unit tests (99.18% core coverage) and 14 integration tests on QGIS 3.44.15 (and on 4.2.3 for 1.0.0). The public ZIP omits the study data until redistribution is confirmed.</p>
+<p>The plugin adds five Processing algorithms and an offline pipeline to QGIS. Version 1.1.0 writes final_score and final_rank. It passes 132 unit tests and 14 QGIS 3.44.15 integration tests. The public ZIP omits the study data.</p>
 </div>
 <figure>
 <img src="../figures/S2_results.png" alt="QGIS on Windows showing the styled priority map and its attribute table">
-<figcaption>S2. Styled priority layer and its attribute table in QGIS 3.44.15 on Windows.</figcaption>
+<figcaption>S2. Styled priority layer and its attribute table in QGIS 3.44.15 on Windows (Kampung Melayu).</figcaption>
 <p class="urls">Repository: <a href="https://github.com/DlegendZ/MelayuSiaga-GIS">github.com/DlegendZ/MelayuSiaga-GIS</a><br>
 Release: <a href="https://github.com/DlegendZ/MelayuSiaga-GIS/releases/tag/v1.0.0">github.com/DlegendZ/MelayuSiaga-GIS/releases/tag/v1.0.0</a></p>
-
 </figure>
 </div>
 </section>

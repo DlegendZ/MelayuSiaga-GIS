@@ -141,51 +141,110 @@ with QGIS Python:
 ```bat
 python-qgis-ltr scripts/terrain_context.py --results data/processed/results.gpkg ^
   --dem data/raw/dem/S07E106_FABDEM_V1-2.tif ^
-  --river data/raw/osm/ciliwung_centerline_20261207.geojson ^
+  --osm data/raw/osm/corridor_flood_20261207.json ^
   --figure docs/figures/F4_terrain_context.png
 ```
 
 ![Terrain context](figures/F4_terrain_context.png)
 
+## Ciliwung corridor
+
+The lecturer asked for a larger study area: every kelurahan along the Kali Ciliwung. The
+corridor stays inside Kota Jakarta Timur, the assignment unit and the PPID recap's area.
+`scripts/select_corridor.py` keeps each Jakarta Timur kelurahan whose official polygon lies
+within 50 m of the OSM Ciliwung along at least 500 m of river. Ten kelurahan pass: Bidara
+Cina and Kampung Melayu (Jatinegara); Bale Kambang, Cawang and Cililitan (Kramat Jati);
+Kebon Manggis (Matraman); Baru, Cijantung, Gedong and Kalisari (Pasar Rebo). Together they
+cover 1,735 ha and 105 RW. Bali Mester was within 50 m but has only 84 m of river, so the
+frontage rule drops it.
+
+`scripts/run_corridor.py` runs the single-kelurahan scripts once per kelurahan, each in its
+own data folder set by `KMFLOOD_DATA`, and then merges the ten `rw_priority` layers into
+`data/corridor/corridor_results.gpkg` with a corridor-wide `corridor_rank`:
+
+```bat
+python-qgis-ltr scripts/select_corridor.py
+python-qgis-ltr scripts/run_corridor.py inputs
+python-qgis-ltr scripts/run_corridor.py events
+python-qgis-ltr scripts/run_corridor.py factors
+python-qgis-ltr scripts/run_corridor.py pipeline
+python-qgis-ltr scripts/run_corridor.py merge
+python-qgis-ltr scripts/render_corridor.py
+python scripts/weight_sensitivity.py
+```
+
+PPID 2025 has rows for six of the ten kelurahan: Kampung Melayu 28, Bidara Cina 25,
+Cawang 24, Cililitan 22, Bale Kambang 9 and Gedong 5. Kebon Manggis, Baru, Cijantung and
+Kalisari have none, so all their RW are NO_RECORD. The 85 new rows were transcribed from
+the rendered PDF by one model (Claude Opus) and checked cell by cell by another (Claude
+Sonnet), at Moses's request. Both checks found 85 matches, no missed rows and no extra
+rows. Bidara Cina p.11 NO 4 names no RW, so it stays unverified and uncounted. Gedong p.6
+NO 6 lists "Jl. Jembatan 1 RW 5", a street that also appears under Balekambang. The row is
+kept as printed and flagged, and it drives several of Gedong's five MEDIUM RW.
+
 ## Final score
 
-Version 1.1.0 combines the record evidence and the terrain into one ordered list. The
-class stays the evidence rule. The score decides the order inside and across classes.
+The class stays the evidence rule. The final score orders RW inside and across classes:
 
 ```text
 H = 0, 1/3, 2/3, 1 for NO_RECORD, VERIFY, MEDIUM, HIGH
-T = share of the RW's cells with height above the river <= 3 m
-final_score = (1 - w) * H + w * T,   w = TERRAIN_WEIGHT = 0.25
+F = share of the RW's area inside OSM RT or RW boundaries tagged flood_prone=yes
+T = share of the RW's DEM cells at most 3 m above the nearest Ciliwung level
+P = share of the RW's river frontage with an OSM man_made=embankment within 40 m
+final_score = 0.6 H + 0.2 F + 0.2 T (1 - r P),   r = EMBANKMENT_REDUCTION = 0
 ```
 
-H reuses the accepted class instead of raw counts, because the class already passed the
-nine-combination threshold test and because RW 04 and RW 05 share their 25 rows. T is
-the low-ground share rather than the median height, because a median-height score lets
-MEDIUM RW overtake HIGH RW from w = 0.42, while the share keeps the record order up to
-w = 0.75. A 5 m band marks nearly every cell as low, so it no longer separates RW.
+The OSM flood-prone tags sit on RT and RW boundary relations together with `flood_depth`,
+`flood_duration`, `flood:overflow` and `flood_latest=2014`, which points to a community
+mapping project (an inference from the tags). They are evidence that is independent of the
+PPID recap. Embankments are OSM `man_made=embankment` ways within 50 m of the Ciliwung.
 
-No published study gives weights for this combination. Flood-hazard studies set weights
-per study, most often by AHP pairwise judgment followed by a sensitivity analysis. A
-two-criterion AHP judgment that direct flood records are moderately more important than
-a 30 m terrain proxy (Saaty value 3) gives 0.75 and 0.25. `scripts/weight_sensitivity.py`
-shows that every weight from 0.01 to 0.75 yields the same order, so the 0.7/0.3 split
-gives the same result.
+The weights come from a three-criterion AHP judgment. Direct 2025 records count moderately
+more than either the OSM flood tags or the terrain proxy (Saaty value 3), and those two
+count equally. The pairwise matrix is perfectly consistent, so the consistency ratio is 0,
+and the weights are 0.6, 0.2 and 0.2. No published study gives weights for this combination.
+Flood-hazard studies set weights per study and then test them, so `weight_sensitivity.py`
+tests 273 weight settings (record weight at least 0.4, embankment reduction 0, 0.5 or 1).
+At least 8 of the default top 10 RW stay in the top 10 in 267 of them.
 
-| Rank | RW | Class | H | T | final_score |
-|---|---|---|---|---|---|
-| 1 | 04 | HIGH | 1.000 | 1.00 | 1.000 |
-| 2 | 05 | HIGH | 1.000 | 0.89 | 0.973 |
-| 3 | 07 | MEDIUM | 0.667 | 1.00 | 0.750 |
-| 4 | 08 | MEDIUM | 0.667 | 1.00 | 0.750 |
-| 5 | 03 | NO_RECORD | 0 | 0.95 | 0.237 |
-| 6 | 02 | NO_RECORD | 0 | 0.93 | 0.233 |
-| 7 | 09 | NO_RECORD | 0 | 0.83 | 0.207 |
-| 8 | 01 | NO_RECORD | 0 | 0.66 | 0.165 |
-| 9 | 06 | NO_RECORD | 0 | 0.46 | 0.115 |
+Two checks against the 2025 records decide how the OSM layers enter the score:
 
-The main effect is inside NO_RECORD. Without terrain these five RW tie at zero. With
-terrain, low-lying RW 03 and RW 02 come first. RW 07 and RW 08 tie at 0.750 and keep
-their evidence order. A final score is a verification order, not a flood probability.
+| Group | RW with PPID records |
+|---|---|
+| Flood-prone share at least 0.5 | 11 of 46 (24%) |
+| Flood-prone share below 0.5 | 7 of 59 (12%) |
+| River-fronting RW, embankment share at least 0.5 | 7 of 23 (30%) |
+| River-fronting RW, embankment share below 0.5 | 10 of 28 (36%) |
+
+RW that OSM marks flood-prone are twice as likely to have 2025 records, so F earns its
+weight. Embanked and unembanked RW have records at similar rates, and embankments were
+probably built where flooding was worst, so the data cannot show how much an embankment
+protects. The default reduction r is therefore 0. The embankment share stays in the output,
+and EMBANKMENT_REDUCTION lets a user test a protective effect.
+
+| Rank | Kelurahan | RW | Class | H | F | T | P | final_score |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Kampung Melayu | 04 | HIGH | 1.0 | 0.99 | 1.00 | 1.00 | 0.998 |
+| 2 | Cililitan | 07 | HIGH | 1.0 | 1.00 | 0.91 | 0.00 | 0.982 |
+| 3 | Bidara Cina | 07 | HIGH | 1.0 | 1.00 | 0.89 | 1.00 | 0.978 |
+| 4 | Bidara Cina | 03 | HIGH | 1.0 | 1.00 | 0.89 | 1.00 | 0.978 |
+| 5 | Bidara Cina | 11 | HIGH | 1.0 | 0.99 | 0.90 | 0.96 | 0.978 |
+| 6 | Kampung Melayu | 05 | HIGH | 1.0 | 0.99 | 0.89 | 1.00 | 0.976 |
+| 7 | Cililitan | 06 | HIGH | 1.0 | 1.00 | 0.77 | 0.00 | 0.954 |
+| 8 | Bale Kambang | 05 | HIGH | 1.0 | 0.99 | 0.75 | 0.00 | 0.948 |
+| 9 | Cawang | 03 | HIGH | 1.0 | 1.00 | 0.54 | 0.00 | 0.908 |
+| 10 | Cawang | 05 | HIGH | 1.0 | 1.00 | 0.42 | 0.00 | 0.884 |
+| 11 | Cawang | 08 | MEDIUM | 0.667 | 0.99 | 1.00 | 0.00 | 0.798 |
+| 12 | Kampung Melayu | 08 | MEDIUM | 0.667 | 0.09 | 1.00 | 1.00 | 0.618 |
+| 13 | Kampung Melayu | 07 | MEDIUM | 0.667 | 0.02 | 1.00 | 1.00 | 0.604 |
+| 14 | Gedong | 03 | MEDIUM | 0.667 | 0.02 | 0.35 | 0.00 | 0.474 |
+| 15 | Gedong | 05 | MEDIUM | 0.667 | 0.02 | 0.16 | 0.00 | 0.436 |
+
+The full table is `data/corridor/corridor_results.csv`. The plugin writes the same score for a
+single kelurahan when it receives that kelurahan's factor table. A final score is a
+verification order, not a flood probability.
+
+![Corridor final score](figures/F5_corridor_score.png)
 
 ![Method flow](figures/F3_method_flow.png)
 
