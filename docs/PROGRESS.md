@@ -485,3 +485,20 @@ no-push instruction; this update does not claim global Phase 5/6 acceptance.
    The optional 30–60 second demo recording is separate. Phase 6/global submission
    completion is not asserted. The historical no-push entries remain historical;
    this publication follows Raynald's later explicit authorization.
+
+## 2026-12-07 — Clean-clone reproduction and brief PDF
+
+1. Claude ran the complete README path from a fresh clone of public main 6f8463d on
+   Moses's Windows laptop with QGIS 3.44.15, at Moses's request. `fetch_admin_boundaries.py`
+   failed with HTTP 403. The DKI gateway now blocks any ArcGIS where clause that
+   contains AND. `select_area` now queries the kelurahan name alone, after checking
+   that the name occurs in only one kecamatan. Two unit tests cover the new behavior.
+   With the fix, the run reproduced Phase 4 for all nine RW. Details are in the
+   [reproduction report](REPRODUCIBILITY_CHECK.md#result-from-2026-12-07).
+2. The 28 PPID rows were drafted with the pdfplumber extractor and checked visually
+   against the rendered PDF. All 28 match.
+3. Built the two-page A4 brief from `docs/brief/technical_brief.html`. Rebuild it with
+   `scripts/build_brief_pdf.py`, which fails above two pages.
+   `docs/TECHNICAL_BRIEF.md` now points to the PDF. Unit tests: 118 passed, 99.18% core coverage.
+4. Open human items: lecturer framing and language (message in HUMAN_TASKS),
+   group acceptance of the agent-operated reproduction, and submission.

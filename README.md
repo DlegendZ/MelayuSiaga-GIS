@@ -292,7 +292,7 @@ Run container integration with `python3 -m pytest tests/qgis -q` using the Docke
 mount above. The CI matrix uses both exact tags; publication was authorized on
 2026-10-13 and remote results are recorded in [PROGRESS](docs/PROGRESS.md).
 See [USER_GUIDE](docs/USER_GUIDE.md),
-[HUMAN_TASKS](docs/HUMAN_TASKS.md), and the [brief draft](docs/TECHNICAL_BRIEF.md).
+[HUMAN_TASKS](docs/HUMAN_TASKS.md), and the [two-page brief](docs/TECHNICAL_BRIEF.pdf).
 
 ## License
 
