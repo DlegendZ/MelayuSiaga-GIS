@@ -27,19 +27,21 @@ def select_area(layer_url, kelurahan="KAMPUNG MELAYU", kecamatan="JATINEGARA"):
         "f": "json",
     }
     names, _, _ = get_json(f"{layer_url}/query", query)
-    matches = []
+    pairs = []
     for feature in names.get("features", []):
         attrs = feature["attributes"]
         print(f"Available area: {attrs.get('wadmkd')} / {attrs.get('wadmkc')}")
-        if (normalize_name(attrs.get("wadmkd")), normalize_name(attrs.get("wadmkc"))) == (
-            normalize_name(kelurahan),
-            normalize_name(kecamatan),
-        ):
-            matches.append((attrs["wadmkd"], attrs["wadmkc"]))
+        pairs.append((attrs.get("wadmkd"), attrs.get("wadmkc")))
+    target = (normalize_name(kelurahan), normalize_name(kecamatan))
+    matches = [pair for pair in pairs if tuple(map(normalize_name, pair)) == target]
     if len(matches) != 1:
         raise ValueError(f"{layer_url}: expected one exact study-area name pair, found {matches}")
-    area, district = (name.replace("'", "''") for name in matches[0])
-    return f"wadmkd='{area}' AND wadmkc='{district}'"
+    area = matches[0][0]
+    if sum(normalize_name(name) == target[0] for name, _ in pairs) != 1:
+        raise ValueError(f"{layer_url}: kelurahan {area} exists in more than one kecamatan")
+    # The Jakarta gateway rejects any where clause containing AND (HTTP 403, observed
+    # 2026-12-07), so the kelurahan name must identify the study area on its own.
+    return "wadmkd='{}'".format(area.replace("'", "''"))
 
 
 def fetch_layer(layer_url, where):

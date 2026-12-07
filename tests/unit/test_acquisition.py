@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from scripts import fetch_admin_boundaries
 from scripts._common import read_csv, save_snapshot, write_csv
 from scripts.audit_satudata import inspect_source
 from scripts.convert_satudata import convert
@@ -249,6 +250,24 @@ def test_raw_snapshot_cannot_be_silently_overwritten(tmp_path):
     with pytest.raises(FileExistsError):
         save_snapshot(target, b"changed", url="https://example.invalid/test")
     assert target.read_bytes() == b"{}"
+
+
+def _names_response(*pairs):
+    features = [{"attributes": {"wadmkd": kel, "wadmkc": kec}} for kel, kec in pairs]
+    return {"features": features}, b"", "https://example.invalid/query"
+
+
+def test_study_area_query_uses_single_condition(monkeypatch):
+    response = _names_response(("CIPINANG MELAYU", "MAKASAR"), ("KAMPUNG MELAYU", "JATINEGARA"))
+    monkeypatch.setattr(fetch_admin_boundaries, "get_json", lambda *a, **k: response)
+    assert fetch_admin_boundaries.select_area("layer") == "wadmkd='KAMPUNG MELAYU'"
+
+
+def test_study_area_name_shared_across_kecamatan_stops(monkeypatch):
+    response = _names_response(("KAMPUNG MELAYU", "JATINEGARA"), ("KAMPUNG MELAYU", "OTHER"))
+    monkeypatch.setattr(fetch_admin_boundaries, "get_json", lambda *a, **k: response)
+    with pytest.raises(ValueError, match="more than one kecamatan"):
+        fetch_admin_boundaries.select_area("layer")
 
 
 def test_rw_numbers_must_be_unique():
