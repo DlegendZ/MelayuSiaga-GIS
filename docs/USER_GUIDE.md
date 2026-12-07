@@ -48,6 +48,8 @@ wrapper lifetime. Both the failure and the successful replacement are preserved.
 | EVENT_DATES | Leave blank in the pipeline: all imported event dates |
 | USE_UNVERIFIED_SAFE_POINTS | False; opt-in candidates stay flagged and do not establish safety |
 | EPISODE_GAP_DAYS / REC_HIGH / REC_MED / DEPTH_HIGH_CM | `2` / `3` / `2` / `50` |
+| TERRAIN_CSV | `data/processed/terrain_by_rw.csv` from `scripts/terrain_context.py`; blank leaves `final_score` equal to the class score |
+| TERRAIN_WEIGHT | `0.25` (records 0.75); see METHODOLOGY → Final score |
 
 ## Read the results
 

@@ -192,3 +192,32 @@ def test_custom_thresholds_and_no_mutation():
     ]
     assert row.priority_class == "HIGH"
     assert records == before
+
+
+def test_terrain_orders_units_without_overriding_recorded_evidence():
+    events = recurrent(4, depth=60) + [event(7, "2025-03-04", depth=60)]
+    terrain = {4: 0.2, 7: 0.4, 2: 0.9, 3: 0.1}
+    rows = compute_priority(events, [2, 3, 4, 7], terrain=terrain).polygons
+    by_rw = {row.rw_no: row for row in rows}
+    assert [row.rw_no for row in sorted(rows, key=lambda r: r.final_rank)] == [4, 7, 2, 3]
+    assert by_rw[4].final_score == pytest.approx(0.75 * 1 + 0.25 * 0.2, abs=1e-3)
+    assert (by_rw[2].priority_class, by_rw[2].final_score) == ("NO_RECORD", 0.225)
+
+
+def test_without_terrain_final_score_is_the_class_score():
+    rows = compute_priority(recurrent(4, depth=60), [4, 5]).polygons
+    assert [(r.rw_no, r.historical_score, r.terrain_score, r.final_score) for r in rows] == [
+        (4, 1.0, None, 1.0),
+        (5, 0.0, None, 0.0),
+    ]
+
+
+def test_terrain_table_must_cover_every_rw():
+    with pytest.raises(ValueError, match=r"no row for RW \[5\]"):
+        compute_priority(recurrent(4), [4, 5], terrain={4: 0.5})
+
+
+@pytest.mark.parametrize("weight", [-0.1, 1.1])
+def test_terrain_weight_bounds(weight):
+    with pytest.raises(ValueError, match="TERRAIN_WEIGHT"):
+        PriorityParameters(terrain_weight=weight)

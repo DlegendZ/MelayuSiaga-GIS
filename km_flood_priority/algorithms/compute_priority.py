@@ -8,6 +8,7 @@ from qgis.core import (
     QgsProcessingException,
     QgsProcessingParameterFeatureSink,
     QgsProcessingParameterFeatureSource,
+    QgsProcessingParameterFile,
     QgsProcessingParameterNumber,
     QgsProcessingParameterString,
 )
@@ -22,6 +23,7 @@ from ..qgis_glue.io import (
     make_layer,
     output_layer,
     rw_units,
+    terrain_from_csv,
     value,
 )
 from .base import KMFloodAlgorithm
@@ -33,7 +35,10 @@ class ComputePriorityAlgorithm(KMFloodAlgorithm):
         "Aggregate normalized countable records and distinct episodes by RW, keeping maximum "
         "depth and evidence gaps separate. Classify HIGH/MEDIUM/VERIFY/NO_RECORD using the "
         "displayed thresholds and worst event access. Scenario RW lists are comparators only. "
-        "Outputs are RW polygons and a table including an unassigned summary row."
+        "An optional terrain table (scripts/terrain_context.py) adds final_score = "
+        "(1 - TERRAIN_WEIGHT) x class score + TERRAIN_WEIGHT x low-ground share, and "
+        "final_rank. Terrain never changes the class. Outputs are RW polygons and a table "
+        "including an unassigned summary row."
     )
 
     def initAlgorithm(self, config=None):
@@ -58,6 +63,24 @@ class ComputePriorityAlgorithm(KMFloodAlgorithm):
                     key, label, QgsProcessingParameterNumber.Integer, default, minValue=minimum
                 )
             )
+        self.addParameter(
+            QgsProcessingParameterFile(
+                "TERRAIN_CSV",
+                "Terrain table (rw_no, share_low) for final_score",
+                extension="csv",
+                optional=True,
+            )
+        )
+        self.addParameter(
+            QgsProcessingParameterNumber(
+                "TERRAIN_WEIGHT",
+                "Terrain weight in final_score",
+                QgsProcessingParameterNumber.Double,
+                0.25,
+                minValue=0,
+                maxValue=1,
+            )
+        )
         self.addParameter(
             QgsProcessingParameterString(
                 "RUN_ID", "Run identifier (blank: new UUID)", "", optional=True
@@ -107,8 +130,10 @@ class ComputePriorityAlgorithm(KMFloodAlgorithm):
                         ("rec_med", "REC_MED"),
                         ("depth_high_cm", "DEPTH_HIGH_CM"),
                     )
-                }
+                },
+                terrain_weight=self.parameterAsDouble(parameters, "TERRAIN_WEIGHT", context),
             )
+            terrain = terrain_from_csv(self.parameterAsFile(parameters, "TERRAIN_CSV", context))
             run_id = self.parameterAsString(parameters, "RUN_ID", context) or str(uuid.uuid4())
             kelurahan = events[0].kelurahan if events else ""
             result = compute_priority(
@@ -116,6 +141,7 @@ class ComputePriorityAlgorithm(KMFloodAlgorithm):
                 set(units),
                 access=access,
                 scenario_rw=scenario_rw,
+                terrain=terrain,
                 parameters=rules,
                 kelurahan=kelurahan,
                 run_id=run_id,

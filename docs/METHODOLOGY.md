@@ -147,6 +147,46 @@ python-qgis-ltr scripts/terrain_context.py --results data/processed/results.gpkg
 
 ![Terrain context](figures/F4_terrain_context.png)
 
+## Final score
+
+Version 1.1.0 combines the record evidence and the terrain into one ordered list. The
+class stays the evidence rule. The score decides the order inside and across classes.
+
+```text
+H = 0, 1/3, 2/3, 1 for NO_RECORD, VERIFY, MEDIUM, HIGH
+T = share of the RW's cells with height above the river <= 3 m
+final_score = (1 - w) * H + w * T,   w = TERRAIN_WEIGHT = 0.25
+```
+
+H reuses the accepted class instead of raw counts, because the class already passed the
+nine-combination threshold test and because RW 04 and RW 05 share their 25 rows. T is
+the low-ground share rather than the median height, because a median-height score lets
+MEDIUM RW overtake HIGH RW from w = 0.42, while the share keeps the record order up to
+w = 0.75. A 5 m band marks nearly every cell as low, so it no longer separates RW.
+
+No published study gives weights for this combination. Flood-hazard studies set weights
+per study, most often by AHP pairwise judgment followed by a sensitivity analysis. A
+two-criterion AHP judgment that direct flood records are moderately more important than
+a 30 m terrain proxy (Saaty value 3) gives 0.75 and 0.25. `scripts/weight_sensitivity.py`
+shows that every weight from 0.01 to 0.75 yields the same order, so the 0.7/0.3 split
+gives the same result.
+
+| Rank | RW | Class | H | T | final_score |
+|---|---|---|---|---|---|
+| 1 | 04 | HIGH | 1.000 | 1.00 | 1.000 |
+| 2 | 05 | HIGH | 1.000 | 0.89 | 0.973 |
+| 3 | 07 | MEDIUM | 0.667 | 1.00 | 0.750 |
+| 4 | 08 | MEDIUM | 0.667 | 1.00 | 0.750 |
+| 5 | 03 | NO_RECORD | 0 | 0.95 | 0.237 |
+| 6 | 02 | NO_RECORD | 0 | 0.93 | 0.233 |
+| 7 | 09 | NO_RECORD | 0 | 0.83 | 0.207 |
+| 8 | 01 | NO_RECORD | 0 | 0.66 | 0.165 |
+| 9 | 06 | NO_RECORD | 0 | 0.46 | 0.115 |
+
+The main effect is inside NO_RECORD. Without terrain these five RW tie at zero. With
+terrain, low-lying RW 03 and RW 02 come first. RW 07 and RW 08 tie at 0.750 and keep
+their evidence order. A final score is a verification order, not a flood probability.
+
 ![Method flow](figures/F3_method_flow.png)
 
 F1/F2/F3 are headless exports of actual results. S1/S2 are genuine Windows UI

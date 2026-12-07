@@ -515,3 +515,17 @@ no-push instruction; this update does not claim global Phase 5/6 acceptance.
    RW 07/08 sit lowest. RW 02/03 are almost as low with no 2025 record. The ordering holds
    across four grid and radius variants. Terrain is context only and changes no class.
 4. The brief's page 2 now has F4 and a terrain paragraph. It still builds to two pages.
+
+## 2026-12-07 — Final score (plugin 1.1.0)
+
+1. `compute_priority` accepts an optional terrain table and `TERRAIN_WEIGHT` (default
+   0.25). `rw_priority` gains `historical_score`, `terrain_score`, `final_score` and
+   `final_rank`. Classes are unchanged. Five unit tests cover the score, the fallback,
+   missing RW and weight bounds.
+2. The QGIS 3.44.15 pipeline on the clean-clone inputs gives the order 04, 05, 07, 08,
+   03, 02, 09, 01, 06, with classes identical to the reproduction run.
+3. `scripts/weight_sensitivity.py` shows that the order holds for TERRAIN_WEIGHT 0.01 to
+   0.75. Weights and their basis are in [METHODOLOGY → Final score](METHODOLOGY.md#final-score).
+4. All 14 QGIS integration tests pass on local QGIS 3.44.15, run with pytest from a scratch
+   folder outside QGIS. Not yet done: QGIS 4.2.3 integration tests (they need Docker), a
+   v1.1.0 release, and group acceptance of the changed output.

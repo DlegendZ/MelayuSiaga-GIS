@@ -23,6 +23,8 @@ def main(argv=None):
     parser.add_argument("--events", type=Path, default=ROOT / "data/processed/events_all.csv")
     parser.add_argument("--sources", type=Path, default=ROOT / "data/clean/sources.csv")
     parser.add_argument("--closures", type=Path)
+    parser.add_argument("--terrain", type=Path, help="terrain_context.py table for final_score")
+    parser.add_argument("--terrain-weight", type=float, default=0.25)
     parser.add_argument("--output", type=Path, default=ROOT / "data/processed/results.gpkg")
     parser.add_argument("--kelurahan", default="KAMPUNG MELAYU")
     parser.add_argument("--kecamatan", default="JATINEGARA")
@@ -90,6 +92,9 @@ def main(argv=None):
         ]
         if args.closures:
             command.extend(["--closures", mounted(args.closures)])
+        if args.terrain:
+            command.extend(["--terrain", mounted(args.terrain)])
+        command.extend(["--terrain-weight", str(args.terrain_weight)])
         if args.use_unverified_safe_points:
             command.append("--use-unverified-safe-points")
         if args.overwrite:
@@ -114,10 +119,13 @@ def main(argv=None):
         "REC_MED": args.rec_med,
         "DEPTH_HIGH_CM": args.depth_high_cm,
         "USE_UNVERIFIED_SAFE_POINTS": args.use_unverified_safe_points,
+        "TERRAIN_WEIGHT": args.terrain_weight,
         "OVERWRITE": args.overwrite,
     }
     if args.closures:
         inputs["CLOSURES_CSV"] = str(args.closures.resolve())
+    if args.terrain:
+        inputs["TERRAIN_CSV"] = str(args.terrain.resolve())
     with tempfile.TemporaryDirectory(prefix="km-flood-qgis-") as temporary:
         environment = {
             **os.environ,

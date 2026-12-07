@@ -195,6 +195,22 @@ def date_value(item):
     return parse_date(str(item))
 
 
+def terrain_from_csv(path):
+    """Read rw_no -> share_low from a terrain_context.py table; blank path means no terrain."""
+    if not path:
+        return None
+    with Path(path).open(newline="", encoding="utf-8-sig") as handle:
+        reader = csv.DictReader(handle)
+        require_columns(reader.fieldnames or [], ["rw_no", "share_low"])
+        terrain = {}
+        for row in reader:
+            rw_no, share = int(row["rw_no"]), float(row["share_low"])
+            if not 0 <= share <= 1 or rw_no in terrain:
+                raise ValueError(f"Terrain row for RW {rw_no} is duplicated or outside 0-1")
+            terrain[rw_no] = share
+    return terrain
+
+
 def events_from_source(source):
     require_fields(source, ["event_uid", "event_date", "rw_no", "duplicate_of", "source_id"])
     events = []

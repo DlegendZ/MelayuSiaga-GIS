@@ -222,12 +222,15 @@ class PriorityParameters:
     rec_high: int = 3
     rec_med: int = 2
     depth_high_cm: int = 50
+    terrain_weight: float = 0.25
 
     def __post_init__(self):
         if self.episode_gap_days < 0 or self.depth_high_cm < 0:
             raise ValueError("Episode gap and depth threshold must be non-negative")
         if self.rec_med < 1 or self.rec_high < self.rec_med:
             raise ValueError("Recurrence thresholds must satisfy 1 <= REC_MED <= REC_HIGH")
+        if not 0 <= self.terrain_weight <= 1:
+            raise ValueError("TERRAIN_WEIGHT must be between 0 and 1")
 
 
 @dataclass
@@ -249,6 +252,10 @@ class PriorityRecord:
     needs_field_check: str = "Y"
     class_reason: str = ""
     rank_in_class: int | None = None
+    historical_score: float | None = None
+    terrain_score: float | None = None
+    final_score: float | None = None
+    final_rank: int | None = None
     source_refs: str = ""
     scenario_flag: str = "NA"
     run_id: str = ""
