@@ -502,3 +502,16 @@ no-push instruction; this update does not claim global Phase 5/6 acceptance.
    `docs/TECHNICAL_BRIEF.md` now points to the PDF. Unit tests: 118 passed, 99.18% core coverage.
 4. Open human items: lecturer framing and language (message in HUMAN_TASKS),
    group acceptance of the agent-operated reproduction, and submission.
+
+## 2026-12-07 — Terrain context
+
+1. Added `scripts/terrain_context.py`, run with QGIS Python. It computes each RW's
+   elevation and height above the Ciliwung from FABDEM v1-2 (D8) and the OSM Ciliwung
+   centerline (D9), writes `data/processed/terrain_by_rw.csv`, and renders
+   `docs/figures/F4_terrain_context.png`. Two unit tests cover the per-RW summary.
+2. Two Gemini Neon agents, run through the `agy` CLI, acquired D8 and D9 in parallel.
+   Claude verified both SHA-256 values against their metadata before use.
+3. Findings are in [METHODOLOGY → Terrain context](METHODOLOGY.md#terrain-context).
+   RW 07/08 sit lowest. RW 02/03 are almost as low with no 2025 record. The ordering holds
+   across four grid and radius variants. Terrain is context only and changes no class.
+4. The brief's page 2 now has F4 and a terrain paragraph. It still builds to two pages.

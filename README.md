@@ -239,7 +239,8 @@ table level; UUID/timestamps are intentionally new for each run.
 
 See [DATA_SOURCES](docs/DATA_SOURCES.md) for URLs, precision, dates and SHA-256s.
 Inputs use DKI indicative RW/kelurahan boundaries, PPID 2025 records and an OSM
-snapshot. **© OpenStreetMap contributors, ODbL.** Satu Data exports remain context
+snapshot. Terrain context (F4) uses FABDEM v1-2 (CC BY-NC-SA 4.0) and is never a
+classification input. **© OpenStreetMap contributors, ODbL.** Satu Data exports remain context
 or unresolved source evidence. No synthetic fixtures appear in product maps.
 
 The public plugin ZIP contains no real sample data. A separate, gitignored local

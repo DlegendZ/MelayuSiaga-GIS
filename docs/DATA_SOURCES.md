@@ -16,6 +16,8 @@ gitignored until redistribution terms are confirmed.
 | D5 | [OpenStreetMap contributors / Overpass](https://overpass-api.de/api/interpreter) | Roads, buildings, candidate sites | Acquired 2026-10-12; © OpenStreetMap contributors, ODbL; 440 candidates are unverified |
 | D6 | BPBD / Kelurahan Kampung Melayu | Verified safe points | Human request and verification pending |
 | D7 | Cited event text / official bulletins | Verified road closures | Human curation pending |
+| D8 | [FABDEM v1-2 tile S07E106](https://huggingface.co/buckets/links-ads/fabdem/resolve/tiles/S10E100-N00E110_FABDEM_V1-2/S07E106_FABDEM_V1-2.tif) (Hawker et al. 2022, DOI 10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn) | Terrain context only | Acquired 2026-12-07 from the Fondazione LINKS COG mirror of the University of Bristol release; bare-earth, 1 arc-second (about 30 m), EGM2008; CC BY-NC-SA 4.0; SHA-256 `5cb28b57...a0af0c` |
+| D9 | [OpenStreetMap Ciliwung centerline](https://overpass-api.de/api/interpreter) | Terrain context only | Acquired 2026-12-07; ways 56676576 and 482170940 (`name=Ci Liwung`), continuous across the study bbox; © OpenStreetMap contributors, ODbL; SHA-256 `7e62a93f...a39d398` |
 
 Keep one row per actual source in `data/clean/sources.csv`, using the source template.
 Public access does not establish permission to redistribute the dataset.

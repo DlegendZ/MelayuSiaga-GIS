@@ -99,6 +99,54 @@ As context only, Satu Data publisher periods 2019–2020 list RW 04/05/07/08 in 
 dates are unverified and excluded from classification, so NO_RECORD and one episode
 in RW 07/08 reflect limitations of the 2025 data. No absence of flooding is inferred.
 
+## Terrain context
+
+Terrain explains why the recorded floods sit where they do. It never changes a class.
+All 28 PPID rows name the Kali Ciliwung as the source of the water in the PENYEBAB
+column, and 12 also cite rising alert levels at the Katulampa weir or the Depok gauge.
+
+`scripts/terrain_context.py` warps the FABDEM bare-earth DEM (D8) to a 10 m grid in
+EPSG:32748. It samples the Ciliwung centerline (D9) every 10 m and takes the lowest DEM
+value within 30 m of each sample as the local river level. Each cell's height above the
+river is its elevation minus the level at the nearest sample. Each RW then gets a median
+elevation, a median and 10th-percentile height above the river, the share of cells within
+3 m of the river level, and the distance from its polygon to the centerline.
+
+| RW | Class | Median elevation (m) | Median height above river (m) | Share within 3 m | Distance to river (m) |
+|---|---|---|---|---|---|
+| 01 | NO_RECORD | 15.4 | 2.5 | 0.66 | 0 |
+| 02 | NO_RECORD | 12.6 | 0.5 | 0.93 | 0 |
+| 03 | NO_RECORD | 12.5 | 0.2 | 0.95 | 0 |
+| 04 | HIGH | 13.2 | 0.9 | 1.00 | 0 |
+| 05 | HIGH | 13.5 | 1.5 | 0.89 | 0 |
+| 06 | NO_RECORD | 13.9 | 3.1 | 0.46 | 0 |
+| 07 | MEDIUM | 11.2 | 0.3 | 1.00 | 0 |
+| 08 | MEDIUM | 11.7 | 0.1 | 1.00 | 0 |
+| 09 | NO_RECORD | 15.7 | 2.0 | 0.83 | 2 |
+
+The Ciliwung forms the kelurahan's western edge, so distance does not separate the RW.
+Height above the river does. RW 07 and RW 08 sit lowest. RW 02 and RW 03 are almost as
+low but have no 2025 record, which fits the Satu Data 2020 context and makes them the
+first NO_RECORD units to verify. RW 04 and RW 05 are HIGH because of 25 records on one
+street, Jl. Kebon Pala II; OSM has no road with that name, so its own height is not
+measured. The ordering of median heights holds for 5, 10 and 30 m grids and for 15, 30
+and 60 m river-sampling radii.
+
+Limits: the DEM has about 30 m native resolution and metre-level vertical error, the
+river level is estimated from the DEM rather than measured, and visible diagonal seams
+are DEM processing artifacts. Embankments, drains and pumps are not represented. Read
+the table as relative exposure within the kelurahan, not as flood depth. Rebuild it
+with QGIS Python:
+
+```bat
+python-qgis-ltr scripts/terrain_context.py --results data/processed/results.gpkg ^
+  --dem data/raw/dem/S07E106_FABDEM_V1-2.tif ^
+  --river data/raw/osm/ciliwung_centerline_20261207.geojson ^
+  --figure docs/figures/F4_terrain_context.png
+```
+
+![Terrain context](figures/F4_terrain_context.png)
+
 ![Method flow](figures/F3_method_flow.png)
 
 F1/F2/F3 are headless exports of actual results. S1/S2 are genuine Windows UI

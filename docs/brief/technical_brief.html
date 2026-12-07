@@ -16,6 +16,9 @@ p { margin: 0 0 1.3mm; }
 .page:last-child { page-break-after: auto; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 5mm; }
 .wide-left { grid-template-columns: 1.35fr 1fr; }
+.maps { grid-template-columns: 1.22fr 1fr; align-items: start; }
+ul.two { columns: 2; column-gap: 5mm; }
+ul.two li { break-inside: avoid; }
 .flow img { width: 78%; margin: 0 auto; }
 .flow figcaption { text-align: center; }
 figure { margin: 0 0 1.4mm; }
@@ -84,42 +87,46 @@ a { color: #0b5c8a; text-decoration: none; }
 
 <section class="page">
 <h2 style="margin-top:0">Key spatial findings</h2>
-<div class="cols wide-left">
+<div class="cols maps">
 <figure>
 <img src="../figures/F2_priority_map.png" alt="Verification-priority map of the nine RW of Kampung Melayu">
-<figcaption>F2. Verification priority by RW, PPID 2025. Polygon colour summarizes a reporting unit. It does not show inundation extent or a uniform depth.</figcaption>
+<figcaption>F2. Verification priority by RW, PPID 2025. Colour summarizes a reporting unit, not inundation extent or a uniform depth.</figcaption>
 </figure>
-<div>
-<ul>
-<li><b>2 of 9 RW are <span class="high">HIGH</span>.</b> RW 04 and RW 05 each have 25 records, 16 episodes and a 300 cm source maximum. Both counts come from the same 25 rows for Jl. Kebon Pala II (RT 12–13 in RW 04, RT 10–11 in RW 05), so the episodes must not be added together, and the records do not show that the whole RW flooded.</li>
+<figure>
+<img src="../figures/F4_terrain_context.png" alt="Height above the Ciliwung across Kampung Melayu, with RW medians">
+<figcaption>F4. Height above the nearest Ciliwung point, FABDEM v1-2 bare-earth DEM (30 m). Labels give each RW's median. Outlines use the F2 classes.</figcaption>
+</figure>
+</div>
+<ul class="two">
+<li><b>2 of 9 RW are <span class="high">HIGH</span>.</b> RW 04 and RW 05 each have 25 records, 16 episodes and a 300 cm source maximum. Both counts come from the same 25 rows for Jl. Kebon Pala II (RT 12–13 in RW 04, RT 10–11 in RW 05), so the episodes must not be added together.</li>
 <li><b>2 RW are <span class="med">MEDIUM</span>.</b> RW 07 and RW 08 each have 3 records in 1 episode, with a 300 cm source maximum.</li>
-<li><b>5 RW are NO_RECORD.</b> Satu Data 2019–2020 context lists RW 01–03 and 06 in early 2020, so NO_RECORD reflects a gap in the 2025 working set rather than an absence of flooding.</li>
-<li><b>All 9 RW have UNKNOWN access</b> across 252 RW-date rows. The inputs contain zero verified targets, so the plugin draws no routes and claims no baseline distance.</li>
-<li><b>Record quality.</b> All 28 source rows state depth and RW. None is located only at kelurahan level.</li>
-<li><b>Robustness.</b> Dropping the five rows labelled Genangan leaves RW 04 and RW 05 at 15 episodes each and still HIGH. All nine threshold combinations (episodes 2, 3 or 4 × depth 30, 50 or 80 cm) keep every class.</li>
+<li><b>5 RW are NO_RECORD.</b> Satu Data 2019–2020 context lists RW 01–03 and 06 in early 2020, so NO_RECORD reflects a gap in the 2025 working set, not an absence of flooding.</li>
+<li><b>All 9 RW have UNKNOWN access</b> across 252 RW-date rows. With zero verified targets, the plugin draws no routes.</li>
+<li><b>Robustness.</b> Without the five Genangan rows, RW 04 and RW 05 keep 15 episodes and stay HIGH. All nine threshold combinations (episodes 2, 3 or 4 × depth 30, 50 or 80 cm) keep every class. All 28 rows state depth and RW.</li>
 </ul>
-</div>
-</div>
+
+<h2>Why it floods: terrain context</h2>
+<p>All 28 PPID rows name the Kali Ciliwung as the source of the water, and 12 also cite rising alert levels upstream at Katulampa or Depok. The terrain agrees. The Ciliwung forms the kelurahan's western edge, every RW lies within 2 m of it, and in 8 of 9 RW more than 60% of the area sits within 3 m of the nearest river level. RW 07 and RW 08 sit lowest (median 0.1–0.3 m above the river). RW 02 and RW 03 are almost as low (0.2–0.5 m) but have no 2025 record, which makes them the first NO_RECORD units to verify. The ordering holds for 5, 10 and 30 m grids and 15–60 m river-sampling radii. Terrain is context only and never changes a class, because a 30 m DEM has metre-level vertical error and cannot see embankments or drains.</p>
 
 <div class="cols">
 <div>
 <h2>Recommendations</h2>
 <ul>
 <li>Verify the cited Kebon Pala II locations in RW 04 and RW 05 first, then RW 07 and RW 08. Check recurrence, drainage and household preparedness at those addresses.</li>
-<li>Ask the five NO_RECORD RW whether floods went unreported in 2025.</li>
+<li>Ask the NO_RECORD RW whether floods went unreported in 2025, starting with low-lying RW 02 and RW 03.</li>
 <li>Collect source-backed safe points with capacity and dated road closures. With those inputs, the same pipeline turns UNKNOWN access into a tested result.</li>
 <li>Require RW and RT on every future flood report, so records map to units without manual work.</li>
 </ul>
 
 <h2>Product</h2>
-<p>The plugin adds five Processing algorithms and an offline pipeline to QGIS. Automated checks pass 118 unit tests (99.18% core coverage) and 14 integration tests in each of QGIS 3.44.15 and 4.2.3. On Windows QGIS 3.44.15, operated by an AI assistant under Raynald's instructions, the full pipeline ran in 1.16 s, restored all five layer styles automatically, and its priority table matched the accepted findings. The public ZIP excludes the study data, because redistribution permission for the DKI boundaries and the PPID table is unconfirmed.</p>
-<p class="urls">Repository: <a href="https://github.com/DlegendZ/MelayuSiaga-GIS">github.com/DlegendZ/MelayuSiaga-GIS</a><br>
-Release: <a href="https://github.com/DlegendZ/MelayuSiaga-GIS/releases/tag/v1.0.0">github.com/DlegendZ/MelayuSiaga-GIS/releases/tag/v1.0.0</a></p>
-<p class="note">Reproduction. On 2026-12-07 a clean clone on a second Windows laptop, operated by an AI assistant at Moses's request, downloaded every source again, re-checked all 28 PPID rows, and reproduced all nine RW classes. The run needed one fix, because the DKI boundary service began rejecting queries that contain AND.</p>
+<p>The plugin adds five Processing algorithms and an offline pipeline to QGIS. Automated checks pass 120 unit tests (99.18% core coverage) and 14 integration tests in each of QGIS 3.44.15 and 4.2.3. On Windows QGIS 3.44.15 (operated by an AI assistant under Raynald's instructions) the pipeline ran in 1.16 s and restored all five layer styles automatically. The public ZIP excludes the study data, because redistribution permission for the DKI boundaries and the PPID table is unconfirmed.</p>
 </div>
 <figure>
 <img src="../figures/S2_results.png" alt="QGIS on Windows showing the styled priority map and its attribute table">
 <figcaption>S2. KM Flood Priority results in QGIS 3.44.15 on Windows: the styled priority layer and its attribute table.</figcaption>
+<p class="urls">Repository: <a href="https://github.com/DlegendZ/MelayuSiaga-GIS">github.com/DlegendZ/MelayuSiaga-GIS</a><br>
+Release: <a href="https://github.com/DlegendZ/MelayuSiaga-GIS/releases/tag/v1.0.0">github.com/DlegendZ/MelayuSiaga-GIS/releases/tag/v1.0.0</a></p>
+<p class="note">Reproduction. On 2026-12-07 a clean clone on a second Windows laptop, operated by an AI assistant at Moses's request, downloaded every source again, re-checked all 28 PPID rows, and reproduced all nine RW classes. The run needed one fix, because the DKI boundary service began rejecting queries that contain AND.</p>
 </figure>
 </div>
 </section>
