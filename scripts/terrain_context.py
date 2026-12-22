@@ -12,10 +12,10 @@ import sys
 from pathlib import Path
 
 try:
-    from ._common import DATA
+    from ._common import CORRIDOR_OSM_PATTERN, DATA, newest
     from .select_corridor import ciliwung_lines
 except ImportError:
-    from _common import DATA
+    from _common import CORRIDOR_OSM_PATTERN, DATA, newest
     from select_corridor import ciliwung_lines
 
 CRS_EPSG = 32748
@@ -286,7 +286,7 @@ def main(argv=None):
     parser.add_argument(
         "--osm",
         type=Path,
-        default=DATA / "raw/osm/corridor_flood_20261207.json",
+        default=newest(CORRIDOR_OSM_PATTERN),
         help="Overpass snapshot with the Ciliwung, embankments and flood_prone=yes features",
     )
     parser.add_argument("--output", type=Path, default=DATA / "processed/terrain_by_rw.csv")

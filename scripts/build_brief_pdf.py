@@ -1,4 +1,12 @@
-"""Print docs/brief/technical_brief.html to docs/TECHNICAL_BRIEF.pdf and enforce two A4 pages."""
+"""Print docs/brief/technical_brief.html to docs/TECHNICAL_BRIEF.pdf and enforce two A4 pages.
+
+The final reports use the same printer with another source, and the full report a higher limit::
+
+    python scripts/build_brief_pdf.py --source docs/report/final_submission.html \
+        --output docs/FINAL_SUBMISSION.pdf
+    python scripts/build_brief_pdf.py --source docs/report/final_report_full.html \
+        --output docs/FINAL_REPORT_FULL.pdf --max-pages 12
+"""
 
 import argparse
 import os
@@ -39,6 +47,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=SOURCE)
     parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--max-pages", type=int, default=MAX_PAGES)
     args = parser.parse_args(argv)
     with tempfile.TemporaryDirectory() as profile:
         subprocess.run(
@@ -57,8 +66,8 @@ def main(argv=None):
         )
     pages = page_count(args.output.read_bytes())
     print(f"{args.output}: {pages} page(s)")
-    if not 1 <= pages <= MAX_PAGES:
-        sys.exit(f"build_brief_pdf: brief has {pages} pages; the limit is {MAX_PAGES} A4 pages")
+    if not 1 <= pages <= args.max_pages:
+        sys.exit(f"build_brief_pdf: {args.output.name} has {pages} pages, limit {args.max_pages}")
     return 0
 
 

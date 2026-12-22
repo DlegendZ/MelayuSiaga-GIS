@@ -136,7 +136,16 @@ def main(argv=None):
     parser.add_argument(
         "--date", default=datetime.now(timezone(timedelta(hours=7))).strftime("%Y%m%d")
     )
+    parser.add_argument(
+        "--from-snapshot",
+        type=Path,
+        help="Convert a saved osm_<date>.json instead of downloading; keeps the snapshot's date",
+    )
     args = parser.parse_args(argv)
+    if args.from_snapshot:
+        data = json.loads(args.from_snapshot.read_text(encoding="utf-8"))
+        args.date = args.from_snapshot.stem.split("_")[-1]
+        return write_outputs(args, data)
     if args.bbox:
         bbox = [float(v) for v in args.bbox.split(",")]
     else:
@@ -154,8 +163,7 @@ def main(argv=None):
             raise ValueError(f"Overpass incomplete response: {data['remark']}")
     else:
         data, raw, url = fetch_tiles(args.endpoint, bbox, args.tiles)
-    roads, buildings, candidates = convert_elements(data.get("elements", []), f"OSM-{args.date}")
-    if not roads:
+    if not convert_elements(data.get("elements", []), f"OSM-{args.date}")[0]:
         raise ValueError("Overpass returned no usable roads")
     save_snapshot(
         args.output_dir / f"osm_{args.date}.json",
@@ -166,6 +174,14 @@ def main(argv=None):
         attribution="© OpenStreetMap contributors, ODbL",
         element_count=len(data.get("elements", [])),
     )
+    return write_outputs(args, data)
+
+
+def write_outputs(args, data):
+    """Write roads, buildings and unverified candidates converted from one Overpass response."""
+    roads, buildings, candidates = convert_elements(data.get("elements", []), f"OSM-{args.date}")
+    if not roads:
+        raise ValueError("Overpass returned no usable roads")
     for name, features in (("roads", roads), ("buildings", buildings)):
         write_json(
             args.output_dir / f"{name}_{args.date}.geojson",

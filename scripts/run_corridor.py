@@ -14,9 +14,11 @@ import time
 from pathlib import Path
 
 try:
-    from ._common import DATA, ROOT
+    from ._common import CORRIDOR_OSM_PATTERN, DATA, FABDEM_TILE, ROOT, newest
 except ImportError:
-    from _common import DATA, ROOT
+    from _common import CORRIDOR_OSM_PATTERN, DATA, FABDEM_TILE, ROOT, newest
+
+from km_flood_priority.core.corridor import corridor_key
 
 ENDPOINTS = (
     "https://overpass.private.coffee/api/interpreter",
@@ -83,8 +85,8 @@ SOURCE_COLUMNS = (
     "coverage_years",
     "notes",
 )
-DEM = DATA / "raw/dem/S07E106_FABDEM_V1-2.tif"
-CORRIDOR_OSM = DATA / "raw/osm/corridor_flood_20261207.json"
+DEM = DATA / FABDEM_TILE
+CORRIDOR_OSM = newest(CORRIDOR_OSM_PATTERN)
 CORRIDOR_EVENTS = DATA / "corridor/ppid/events_ppid_2025_corridor.csv"
 
 
@@ -232,15 +234,7 @@ def merge(areas, output):
                 raise RuntimeError(f"{results}: kelurahan field is {values['kelurahan']!r}")
             values["kecamatan"] = area["kecamatan"]
             features.append((values, feature.GetGeometryRef().Clone()))
-    features.sort(
-        key=lambda item: (
-            -(item[0]["final_score"] or 0),
-            -(item[0]["n_episodes"] or 0),
-            -(item[0]["max_depth_cm"] or 0),
-            item[0]["kelurahan"],
-            item[0]["rw_no"],
-        )
-    )
+    features.sort(key=lambda item: corridor_key(item[0]))
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists():
         output.unlink()
@@ -269,6 +263,29 @@ def merge(areas, output):
     return len(features)
 
 
+STYLE = ROOT / "km_flood_priority/styles/corridor_priority.qml"
+
+
+def save_default_style(output):
+    """Store the final_score style in the GeoPackage so QGIS opens the layer already styled."""
+    from qgis.core import QgsApplication, QgsVectorLayer
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    application = QgsApplication([], False)
+    application.initQgis()
+    try:
+        layer = QgsVectorLayer(f"{output}|layername=corridor_priority", "corridor_priority", "ogr")
+        message, loaded = layer.loadNamedStyle(str(STYLE))
+        if not (layer.isValid() and loaded):
+            raise RuntimeError(f"Could not style {output}: {message}")
+        layer.saveStyleToDatabase(
+            "corridor final_score", "Graduated final_score, top 13 ranks", True, ""
+        )
+        del layer  # A layer alive at exitQgis crashes the process with an access violation.
+    finally:
+        application.exitQgis()
+
+
 STEPS = {
     "inputs": build_inputs,
     "events": build_events,
@@ -288,6 +305,9 @@ def main(argv=None):
         areas = [a for a in corridor(args.corridor) if not wanted or a["kelurahan"] in wanted]
         output = DATA / "corridor/corridor_results.gpkg"
         print(f"Merged {merge(areas, output)} RW into {output}")
+        # Style only after merge() has released its GDAL objects: exitQgis tears GDAL down.
+        save_default_style(output)
+        print(f"Saved the default final_score style from {STYLE.name}")
         return 0
     failures = []
     for area in corridor(args.corridor):

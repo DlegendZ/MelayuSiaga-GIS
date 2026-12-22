@@ -5,10 +5,10 @@ import sys
 from pathlib import Path
 
 try:
-    from ._common import DATA, ROOT
+    from ._common import CORRIDOR_OSM_PATTERN, DATA, KELURAHAN_LOCATOR_PATTERN, ROOT, newest
     from .select_corridor import ciliwung_lines
 except ImportError:
-    from _common import DATA, ROOT
+    from _common import CORRIDOR_OSM_PATTERN, DATA, KELURAHAN_LOCATOR_PATTERN, ROOT, newest
     from select_corridor import ciliwung_lines
 
 EDGE = {"HIGH": ("#b4231f", 1.6), "MEDIUM": ("#d97a00", 1.4), "VERIFY": ("#6b4fa0", 1.2)}
@@ -61,7 +61,7 @@ def render_locator(plt, np, ogr, osr, kelurahan_file, selection, osm, path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", type=Path, default=DATA / "corridor/corridor_results.gpkg")
-    parser.add_argument("--osm", type=Path, default=DATA / "raw/osm/corridor_flood_20261207.json")
+    parser.add_argument("--osm", type=Path, default=newest(CORRIDOR_OSM_PATTERN))
     parser.add_argument("--figure", type=Path, default=ROOT / "docs/figures/F5_corridor_score.png")
     parser.add_argument("--label-top", type=int, default=13)
     parser.add_argument(
@@ -70,7 +70,7 @@ def main(argv=None):
     parser.add_argument(
         "--kelurahan-file",
         type=Path,
-        default=DATA / "raw/admin/jakarta_timur_kelurahan_20261207.geojson",
+        default=newest(KELURAHAN_LOCATOR_PATTERN),
     )
     parser.add_argument("--selection", type=Path, default=DATA / "interim/corridor_kelurahan.json")
     args = parser.parse_args(argv)

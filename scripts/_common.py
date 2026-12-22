@@ -15,6 +15,17 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.environ.get("KMFLOOD_DATA") or ROOT / "data").resolve()
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+# Corridor-wide snapshots. The date suffix ends in a digit, which skips the .meta.json files.
+CORRIDOR_OSM_PATTERN = "raw/osm/corridor_flood_*[0-9].json"
+KELURAHAN_LOCATOR_PATTERN = "raw/admin/jakarta_timur_kelurahan_*[0-9].geojson"
+FABDEM_TILE = "raw/dem/S07E106_FABDEM_V1-2.tif"
+
+
+def newest(pattern, data=None):
+    """Return the newest snapshot under the data root matching pattern, or the pattern path."""
+    root = Path(data or DATA)
+    paths = sorted(root.glob(pattern))
+    return paths[-1] if paths else root / pattern
 
 
 def read_csv(path):
