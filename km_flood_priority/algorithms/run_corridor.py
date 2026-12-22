@@ -15,7 +15,7 @@ from qgis.core import (
     QgsVectorLayer,
 )
 
-from .base import KMFloodAlgorithm
+from .base import KMFloodAlgorithm, release_layers_on_refusal
 from .run_pipeline import RunPipelineAlgorithm
 
 # Files run_corridor.py prepares inside each kelurahan folder, keyed by pipeline parameter.
@@ -125,6 +125,7 @@ class RunCorridorAlgorithm(KMFloodAlgorithm):
             )
         )
 
+    @release_layers_on_refusal
     def processAlgorithm(self, parameters, context, feedback):
         import processing
 

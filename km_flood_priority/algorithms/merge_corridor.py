@@ -26,7 +26,7 @@ from qgis.PyQt.QtCore import QMetaType
 from ..core.corridor import rank_corridor
 from ..qgis_glue.io import value
 from ..qgis_glue.styles import STYLE_DIR, load_qml, save_style_to_database
-from .base import KMFloodAlgorithm
+from .base import KMFloodAlgorithm, release_layers_on_refusal
 
 REQUIRED = ("rw_no", "kelurahan", "priority_class", "n_episodes", "max_depth_cm", "final_score")
 STYLE = STYLE_DIR / "corridor_priority.qml"
@@ -209,6 +209,7 @@ class MergeCorridorAlgorithm(KMFloodAlgorithm):
             )
         )
 
+    @release_layers_on_refusal
     def processAlgorithm(self, parameters, context, feedback):
         layers = [
             rw_priority_layer(path)

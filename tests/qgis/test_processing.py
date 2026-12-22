@@ -1,6 +1,7 @@
 """Integration acceptance of the real Processing algorithms on synthetic inputs."""
 
 import sqlite3
+import weakref
 from pathlib import Path
 
 import pytest
@@ -445,6 +446,35 @@ def test_merge_corridor_refuses_the_same_kelurahan_twice(synthetic_inputs, tmp_p
             context=QgsProcessingContext(),
             feedback=QgsProcessingFeedback(),
         )
+
+
+def test_a_refused_run_closes_the_layers_it_opened(synthetic_inputs, tmp_path, monkeypatch):
+    """A layer kept alive by the exception would crash QGIS when it exits."""
+    import processing
+
+    from km_flood_priority.algorithms import merge_corridor
+
+    path = tmp_path / "testville.gpkg"
+    run_pipeline(synthetic_inputs, path)
+    opened = []
+    open_result = merge_corridor.rw_priority_layer
+
+    def tracked(source):
+        layer = open_result(source)
+        opened.append(weakref.ref(layer))
+        return layer
+
+    monkeypatch.setattr(merge_corridor, "rw_priority_layer", tracked)
+    with pytest.raises(QgsProcessingException, match="appears in more than one input"):
+        processing.run(
+            "kmflood:merge_corridor",
+            {"RESULTS": [str(path), str(path)], "OUTPUT": "memory:"},
+            context=QgsProcessingContext(),
+            feedback=QgsProcessingFeedback(),
+        )
+
+    assert len(opened) == 2
+    assert all(layer() is None for layer in opened)
 
 
 def test_merge_corridor_rejects_a_file_without_rw_priority(tmp_path):

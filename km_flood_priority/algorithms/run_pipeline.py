@@ -17,7 +17,7 @@ from qgis.core import (
 
 from ..qgis_glue.io import events_from_source
 from ..qgis_glue.styles import SPATIAL_STYLES, PackageStylePostProcessor
-from .base import KMFloodAlgorithm
+from .base import KMFloodAlgorithm, release_layers_on_refusal
 from .compute_priority import ComputePriorityAlgorithm
 from .corridor_store import load_corridor, update_corridor
 from .export_package import ExportPackageAlgorithm
@@ -111,6 +111,7 @@ class RunPipelineAlgorithm(KMFloodAlgorithm):
         self.addOutput(QgsProcessingOutputVariant("OUTPUT_GRAPH_STATS", "Graph statistics"))
         self.addOutput(QgsProcessingOutputNumber("ELAPSED_SECONDS", "Elapsed processing seconds"))
 
+    @release_layers_on_refusal
     def processAlgorithm(self, parameters, context, feedback):
         import processing
 
