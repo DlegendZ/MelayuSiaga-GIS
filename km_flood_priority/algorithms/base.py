@@ -1,10 +1,12 @@
 """Shared English Processing metadata and parameter definitions."""
 
+from functools import wraps
 from pathlib import Path
 
 from qgis.core import (
     QgsProcessing,
     QgsProcessingAlgorithm,
+    QgsProcessingException,
     QgsProcessingParameterFeatureSource,
     QgsProcessingParameterField,
     QgsProcessingParameterString,
@@ -16,6 +18,24 @@ CLAIM_LIMITS = (
     "No recorded event (≠ safe). Access without verified supporting evidence is UNKNOWN. "
     "The pedestrian graph is undirected and uses existing vertices, not a flood simulation."
 )
+
+
+def release_layers_on_refusal(process):
+    """Raise a refusal again without its traceback, so the layers it opened close at once.
+
+    QGIS 3.44 keeps the traceback of an algorithm's exception until Python shuts down. Any
+    layer held by those frames is then deleted after QGIS itself, which crashes QGIS on exit.
+    """
+
+    @wraps(process)
+    def wrapper(self, parameters, context, feedback):
+        try:
+            return process(self, parameters, context, feedback)
+        except QgsProcessingException as error:
+            message = str(error)
+        raise QgsProcessingException(message)
+
+    return wrapper
 
 
 class KMFloodAlgorithm(QgsProcessingAlgorithm):
