@@ -1,109 +1,159 @@
-# MelayuSiaga-GIS — KM Flood Priority
+# MelayuSiaga-GIS: KM Flood Priority
 
-A QGIS plugin for **field-verification priority from recorded flood events** in
-Kelurahan Kampung Melayu, Jatinegara, Jakarta Timur. The accepted 2025 run covers
-nine RW: two HIGH, two MEDIUM and five NO_RECORD (≠ safe), with UNKNOWN access for
-all RW. It validates records, groups episodes and writes a styled GeoPackage with
-reasons and provenance. Phase 4 was accepted by Raynald on 2026-10-13.
+KM Flood Priority is a QGIS plugin that ranks neighbourhood units (RW) for **field
+verification of recorded floods**. The study covers the Kali Ciliwung corridor in Jakarta
+Timur, with **105 RW in 10 kelurahan** and 1,735 ha. The 2025 records give 10 HIGH, 8 MEDIUM
+and 87 NO_RECORD RW. NO_RECORD does not mean safe.
 
-![F2: recorded-event verification priority](docs/figures/F2_priority_map.png)
+The plugin validates flood records, groups them into episodes, gives each RW a class with a
+written reason, and orders the RW by a final score. The result is one styled map that cites
+its source rows.
 
-**F2.** RW 04/05 each have 16 episodes from the **same 25 source rows for Jl. Kebon
-Pala II: RT 12–13 in RW 04 and RT 10–11 in RW 05**. Do not add their episode counts
-or interpret the polygons as whole-RW inundation. RW 07/08 each have one episode;
-five RW have NO_RECORD. As context only, Satu Data publisher periods 2019–2020 list
-RW 04/05/07/08 in many 2020 months, RW 01–03/06 within January–February 2020, and
-no explicit RW 09; dates are unverified and excluded from classification, showing
-the limits of the 2025 working set. Excluding Genangan leaves RW 04/05 at **15
-episodes each and HIGH**; nine threshold combinations change no class. See the
-[full caption](docs/figures/F2_caption.md) and [methodology](docs/METHODOLOGY.md).
+![F5: corridor final score](docs/figures/F5_corridor_score.png)
 
-## Assignment context
+**F5.** Final score per RW. Darker RW come first for a field check. The score is a
+verification order, not a flood probability.
 
-BINUS GIS Final Project. Authors: Raynald Arvan Lim (`raynald.lim@binus.ac.id`),
-Alden Viriya Tanudjaja (`alden.tanudjaja@binus.ac.id`), Moses Handoyo
-(`moses.handoyo@binus.ac.id`). The study area comprises nine official indicative RW
-units, with a measured boundary area of 47.99 ha. Raynald confirmed a group-specific
-exception permitting three members on 2026-10-13. Lecturer alignment on study framing
-and brief language remains pending.
+| Rank | Kelurahan | RW | Class | Episodes | Maximum depth | Final score |
+|---|---|---|---|---|---|---|
+| 1 | Kampung Melayu | 04 | HIGH | 16 | 300 cm | 0.998 |
+| 2 | Cililitan | 07 | HIGH | 12 | 370 cm | 0.982 |
+| 3 | Bidara Cina | 07 | HIGH | 13 | 420 cm | 0.978 |
+| 4 | Bidara Cina | 03 | HIGH | 11 | 420 cm | 0.978 |
+| 5 | Bidara Cina | 11 | HIGH | 9 | 420 cm | 0.978 |
 
-## Quick start for graders
+## Read the project
 
-Download [KM Flood Priority v1.0.0](https://github.com/DlegendZ/MelayuSiaga-GIS/releases/tag/v1.0.0).
-The published ZIP is the unchanged package accepted on Windows: **60,930 bytes**,
-SHA-256 `b136fd06beb6f91f3eb8bf90dedcb77db1c4fe33b384bddee8de41a84e4fbfff`.
-[Release-source CI passed](https://github.com/DlegendZ/MelayuSiaga-GIS/actions/runs/38307508822)
-on unit tests and both QGIS versions. The build excludes
-`sample_data` by Raynald's §6.3 decision on 2026-10-13. Obtain working inputs using
-[Reproduce from scratch](#reproduce-from-scratch), or the separate local data bundle
-only if the lecturer authorizes its attachment.
-
-1. Download `km_flood_priority-1.0.0.zip` from the release above.
-2. In QGIS: Plugins → Manage and Install Plugins → Install from ZIP; select that ZIP.
-3. Choose KM Flood Priority → Load sample data. The information message explains
-   unresolved redistribution permission and points here. Prepare local inputs.
-4. Add all five layers from `inputs.gpkg`. Open Run full pipeline… and select the
-   layers, `events_all.csv`, and `sources.csv` using the [parameter table](docs/USER_GUIDE.md).
-   Keep defaults `2 / 3 / 2 / 50`, verified-only targets, and choose a new output file.
-5. Run and open the result in a fresh project. Inspect `rw_priority`, its reasons,
-   `validation_issues`, `access_by_rw`, and `run_info`; embedded styles should load.
-
-| Native Windows evidence | Status |
+| Document | Use it for |
 |---|---|
-| S1: provider in Processing Toolbox plus pipeline dialog | Captured on QGIS 3.44.15 Windows |
-| S2: styled result map plus rw_priority attribute table | Captured after reopening the result GeoPackage |
-| Style recheck v2: automatic categories and five callbacks | PASSED on QGIS 3.44.15 Windows; 1.16 s; no reopening |
-| Short demo: install → pipeline → map | `docs/figures/demo.gif` or `demo.mp4`; recording pending |
+| [Final submission](docs/FINAL_SUBMISSION.pdf) | Two-page summary of the study |
+| [Full report](docs/FINAL_REPORT_FULL.pdf) | Every figure, table and limitation |
+| [Journal draft](docs/JOURNAL_DRAFT.pdf) | Two-page paper layout, marked as a draft |
+| [DEMO](docs/DEMO.md) | Showing the plugin in QGIS |
+| [USER_GUIDE](docs/USER_GUIDE.md) | Every parameter and output |
+| [METHODOLOGY](docs/METHODOLOGY.md) | Class rule, final score, weights and checks |
+| [REPRODUCE_CORRIDOR](docs/REPRODUCE_CORRIDOR.md) | Rebuilding the ranking from raw data |
+| [DATA_SOURCES](docs/DATA_SOURCES.md) | Sources, dates, checksums and licences |
+
+BINUS GIS Final Project by Raynald Arvan Lim (`raynald.lim@binus.ac.id`), Alden Viriya
+Tanudjaja (`alden.tanudjaja@binus.ac.id`) and Moses Handoyo (`moses.handoyo@binus.ac.id`).
+Raynald confirmed the group's exception for three members on 2026-10-13. Lecturer alignment on
+study framing and brief language remains pending.
+
+## Install the plugin
+
+1. Download `km_flood_priority-1.2.0.zip` from the
+   [v1.2.0 release](https://github.com/DlegendZ/MelayuSiaga-GIS/releases/tag/v1.2.0).
+2. If an older KM Flood Priority is installed, uninstall it and restart QGIS.
+3. In QGIS 3.44, open **Plugins → Manage and Install Plugins → Install from ZIP**, choose the
+   file and click **Install Plugin**.
+4. Open the Processing Toolbox. **KM Flood Priority** lists seven algorithms.
+
+| Release | Size | SHA-256 |
+|---|---|---|
+| [v1.2.0](https://github.com/DlegendZ/MelayuSiaga-GIS/releases/tag/v1.2.0), corridor study | 89,818 bytes | `fe6b03045e222e55caa6c107b00ef54277ac421aeb341895239caae03809aa44` |
+| [v1.0.0](https://github.com/DlegendZ/MelayuSiaga-GIS/releases/tag/v1.0.0), Kampung Melayu only | 60,930 bytes | `b136fd06beb6f91f3eb8bf90dedcb77db1c4fe33b384bddee8de41a84e4fbfff` |
+
+The ZIP contains **no study data**, because DKI boundary and PPID redistribution permission is
+unconfirmed. **Load sample data** explains this and adds no layers. Prepare the inputs with
+[REPRODUCE_CORRIDOR](docs/REPRODUCE_CORRIDOR.md), or with
+[Reproduce from scratch](#reproduce-from-scratch) for Kampung Melayu alone.
+
+## Make the corridor map in QGIS
+
+With the prepared `data\corridor` folder on your computer, run this once in PowerShell:
+
+```powershell
+& "C:\Program Files\QGIS 3.44.15\bin\python-qgis-ltr.bat" scripts/make_demo_batch.py
+```
+
+1. Open **Plugins → KM Flood Priority → Run full pipeline…** and click **Run as Batch
+   Process…**.
+2. Load `data\demo\corridor_pipeline.batch`. It has one row per kelurahan.
+3. Keep **Load layers on completion** ticked and click **Run**. The ten rows take less than
+   a minute.
+4. QGIS loads the ranked RW in the `final_score` colours, the Kali Ciliwung on top and the
+   OpenStreetMap world map underneath. The world map needs internet.
+
+[DEMO](docs/DEMO.md) explains each step and what to say. **Run whole corridor** in the toolbox
+does the same work from one dialog.
+
+## What it computes
+
+Import checks the schema, source IDs, dates and administrative names. It reports invalid rows
+and expands multi-RW records without allocating shared impact totals. Dates at most two days
+apart form one episode.
+
+| Class | Default rule, evaluated in order |
+|---|---|
+| NO_RECORD | No countable records. **No recorded event (≠ safe)** |
+| HIGH | ≥3 episodes AND (maximum depth ≥50 cm OR CUT_OFF access) |
+| MEDIUM | ≥2 episodes OR maximum depth ≥50 cm OR CUT_OFF access |
+| VERIFY | Remaining countable evidence |
+
+The final score orders the RW inside and across classes:
+
+```text
+final_score = 0.6 H + 0.2 F + 0.2 T (1 - r P)
+```
+
+| Term | Meaning |
+|---|---|
+| H | Class score, with HIGH 1, MEDIUM 2/3, VERIFY 1/3 and NO_RECORD 0 |
+| F | Share of the RW inside OpenStreetMap areas tagged `flood_prone=yes` |
+| T | Share of the RW's ground at most 3 m above the nearest Ciliwung level, from FABDEM |
+| P | Share of the river frontage with an embankment. Its reduction r is 0 by default |
+
+[METHODOLOGY → Final score](docs/METHODOLOGY.md#final-score) gives the basis of the weights and
+the checks on them.
+
+The access test uses road vertices, RW points and 50 m snapping. Missing evidence gives
+UNKNOWN. The study has no verified safe points or dated closures, so **every RW has UNKNOWN
+access** and the maps make no route claim.
+
+## Rebuild the corridor ranking
+
+`scripts/run_corridor.py` runs the plugin for all ten kelurahan and merges the results.
+[METHODOLOGY → Ciliwung corridor](docs/METHODOLOGY.md#ciliwung-corridor) explains the selection
+rule. To rebuild the ranking from saved raw downloads, run this from PowerShell:
+
+```powershell
+& "C:\Program Files\QGIS 3.44.15\bin\python-qgis-ltr.bat" scripts/rebuild_corridor.py --overwrite
+```
+
+It copies only the raw snapshots (DKI boundaries, Overpass responses, the FABDEM tile and the
+PPID event table) into `data/rebuild` and regenerates every derived file without network
+access. It then compares the new ranking with `data/corridor/corridor_results.csv`. Open
+`data/rebuild/corridor/corridor_results.gpkg` in QGIS. It loads styled by `final_score`.
+
+## First study: Kampung Melayu
+
+Version 1.0.0 covered Kampung Melayu alone, with nine RW. Raynald accepted that run on
+2026-10-13. It has two HIGH, two MEDIUM and five NO_RECORD RW, and version 1.2.0 gives the same
+classes.
+
+![F2: recorded-event verification priority in Kampung Melayu](docs/figures/F2_priority_map.png)
+
+**F2.** RW 04 and RW 05 each have 16 episodes from the **same 25 source rows for Jl. Kebon Pala
+II**. The rows name RT 12–13 in RW 04 and RT 10–11 in RW 05. Do not add their episode counts or
+read the polygons as whole-RW inundation. RW 07 and RW 08 have one episode each. The
+[full caption](docs/figures/F2_caption.md) covers the context years and the robustness checks.
+
+The Windows screenshots come from version 1.0.0 on QGIS 3.44.15. Claude operated Raynald's
+laptop under Raynald's instructions. [PROGRESS](docs/PROGRESS.md) holds the acceptance record.
 
 ![S1: Toolbox and pipeline dialog](docs/figures/S1_pipeline.png)
 
 ![S2: Result map and priority attributes](docs/figures/S2_results.png)
 
-S1/S2 are genuine Windows screenshots, operated by Claude under Raynald's instructions.
-The reported pipeline time is **1.72 s**, with priority_table, access_by_rw and events
-identical to Phase 4. S2 demonstrates reopening the package before the GUI auto-load
-style fix. The first desktop recheck failed; the replacement build retains callbacks
-at module level. **Style recheck v2 passed on Windows QGIS 3.44.15 in 1.16 s**, operated
-by Claude on Raynald's laptop under his instructions: five callback entries, five
-restored styles and categorized priority without reopening. A read-only comparison
-confirmed that priority_table findings match Phase 4, excluding fid/run_id metadata.
-Its regression tests also use a fresh completion context and the GUI background task.
-See [the acceptance record](docs/PROGRESS.md).
-
 ![Windows style recheck v2: Categorized priority](docs/figures/S2_style_recheck_v2.png)
 
 [Style recheck v2 callback log](docs/figures/S2_style_recheck_v2_log.jpg)
 
-<!-- Enable after the actual Windows recording is supplied:
-![Windows installation and pipeline demo](docs/figures/demo.gif)
-For MP4, use a link to docs/figures/demo.mp4 instead.
--->
-
-F2 is a real map export; S1/S2 are native UI captures. Follow the
-[capture checklist](docs/figures/README.md). Automated acceptance covers QGIS
-3.44.15/Qt5 and 4.2.3/Qt6. Native Windows pipeline/style acceptance is recorded above.
-
-## What it computes
-
-Import checks schema, source IDs, dates and administrative names; invalid rows are
-reported and multi-RW records are expanded without allocating shared impact totals.
-Distinct dates separated by at most two days form one episode. Priority uses episodes,
-maximum recorded depth, and optional verified access evidence independently.
-
-| Class | Default rule, evaluated in order |
-|---|---|
-| NO_RECORD | No countable records; **No recorded event (≠ safe)** |
-| HIGH | ≥3 episodes AND (maximum depth ≥50 cm OR CUT_OFF access) |
-| MEDIUM | ≥2 episodes OR maximum depth ≥50 cm OR CUT_OFF access |
-| VERIFY | Remaining countable evidence |
-
-The access graph uses metric road vertices, RW point-on-surface origins and 50 m
-snapping. Verified safe points and dated verified closures support REACHABLE/CUT_OFF
-testing. Missing evidence yields UNKNOWN. Scenarios never change classes. The current
-440 OSM candidates remain unverified, so there are **252 UNKNOWN RW/date rows and
-zero routes**; no average baseline distance is claimed. All nine RW need field checks.
-
 ## Reproduce from scratch
+
+This section prepares **Kampung Melayu alone**. For all ten kelurahan, follow
+[REPRODUCE_CORRIDOR](docs/REPRODUCE_CORRIDOR.md).
 
 For the group's next independent check, use
 [the clean-clone guide and result form](docs/REPRODUCIBILITY_CHECK.md). Clone public
@@ -235,61 +285,30 @@ file. F1 needs the separate official locator acquisition:
 parameters and versions are recorded in `run_info`. Code is deterministic at the
 table level; UUID/timestamps are intentionally new for each run.
 
-## Ciliwung corridor study
-
-The plugin runs one kelurahan at a time. `scripts/run_corridor.py` runs it for all ten
-Jakarta Timur kelurahan along the Ciliwung and merges the results into one corridor ranking
-of 105 RW. The steps, the selection rule, the factor table and the weights are in
-[METHODOLOGY → Ciliwung corridor](docs/METHODOLOGY.md#ciliwung-corridor).
-
-[DEMO](docs/DEMO.md) shows the same result made inside QGIS with the plugin.
-[REPRODUCE_CORRIDOR](docs/REPRODUCE_CORRIDOR.md) walks through every step, from the
-downloads to the final map, with what to check after each one. To rebuild the whole ranking
-from the raw downloads alone, run this from PowerShell:
-
-```powershell
-& "C:\Program Files\QGIS 3.44.15\bin\python-qgis-ltr.bat" scripts/rebuild_corridor.py --overwrite
-```
-
-It copies only the raw snapshots (DKI boundaries, Overpass responses, the FABDEM tile and the
-checked PPID event table) into `data/rebuild`, regenerates every derived file without network
-access, and compares the new ranking with `data/corridor/corridor_results.csv`. Open
-`data/rebuild/corridor/corridor_results.gpkg` in QGIS. It loads styled by `final_score`.
-
 ## Data sources and licenses
 
-See [DATA_SOURCES](docs/DATA_SOURCES.md) for URLs, precision, dates and SHA-256s.
-Inputs use DKI indicative RW/kelurahan boundaries, PPID 2025 records and an OSM
-snapshot. Terrain context (F4) uses FABDEM v1-2 (CC BY-NC-SA 4.0) and is never a
-classification input. **© OpenStreetMap contributors, ODbL.** Satu Data exports remain context
-or unresolved source evidence. No synthetic fixtures appear in product maps.
+See [DATA_SOURCES](docs/DATA_SOURCES.md) for URLs, precision, dates and SHA-256s. Inputs are DKI
+indicative RW and kelurahan boundaries, the PPID 2025 flood recap, an OpenStreetMap snapshot and
+FABDEM v1-2 terrain (CC BY-NC-SA 4.0). **© OpenStreetMap contributors, ODbL.** Satu Data exports
+remain context only. No synthetic fixtures appear in product maps.
 
-The public plugin ZIP contains no real sample data. A separate, gitignored local
-attachment can be built with `python scripts/package_local_data.py`; it contains
-`inputs.gpkg`, `events_all.csv`, `sources.csv`, an integrity manifest and instructions.
-**Do not commit or release it.** Attach it to the lecturer only with the lecturer's
-authorization. This is separate from the installable plugin ZIP.
+Git and the plugin ZIP contain no study data. `python scripts/package_local_data.py` builds a
+separate local attachment for Kampung Melayu with `inputs.gpkg`, `events_all.csv`,
+`sources.csv`, a manifest and instructions. **Do not commit or release it.** Give it to the
+lecturer only with the lecturer's authorization.
 
 ## Limitations
 
-Recorded coverage is **2025 only**, not a complete flood inventory. Source addresses
-support specific RT locations; RW colouring is a reporting-unit summary. Shared
-source totals and paired RW episode counts cannot be summed. Five NO_RECORD RW
-are not certified safe, and historical context shows the limits of the working set.
-
-All targets remain unverified and no verified closure table is available. UNKNOWN
-does not mean reachable or cut off. OSM geometry/connectivity and indicative
-boundaries require field checks; the plugin models no water surface or future hazard.
-Zero missing depths and zero unassigned rows describe these 28 accepted source rows
-only. Three Nihil impact pairs remain NULL, and two source evacuation/affected-count
-inconsistencies remain in notes. PPID checking was delegated to Claude by Raynald;
-it is not described as direct human row checking.
-
-Windows style recheck v2 passed. The desktop demo was opened and confirmed visible
-by Raynald; the optional demo recording, another member's clean-copy reproduction,
-lecturer alignment on framing/language, and the final two-page brief PDF remain
-pending. The three-member exception is confirmed. Main is published, release-source
-CI passed, and v1.0.0 is available with the installable plugin ZIP.
+- The records cover **2025 only** and are not a complete flood inventory.
+- Colours summarise reporting units. They do not show which part of an RW flooded.
+- Claude transcribed the 85 rows added for the corridor, and a second Claude model checked them
+  against the PDF. **No person has checked them yet.** Raynald delegated the check of the 28
+  Kampung Melayu rows to Claude.
+- One source row can name several RW, so shared impact totals and paired episode counts must not
+  be added together.
+- FABDEM has cells of about 30 m. T describes low ground, not modelled water.
+- Every access result is UNKNOWN. That does not mean reachable or cut off.
+- OpenStreetMap tags and the indicative boundaries need field checks.
 
 ## Development
 
@@ -301,20 +320,18 @@ python -m venv .venv
 .\.venv\Scripts\python.exe scripts/package_plugin.py
 ```
 
-Development dependencies are optional for graders; the plugin core uses only the
-standard library. Unit acceptance: **116 tests, 99.18% core coverage**.
+Graders do not need the development dependencies. The plugin core uses only the standard
+library. The **145 unit tests** cover 99.26% of the core, and **28 integration tests** run the
+algorithms inside QGIS. The [CI workflow](https://github.com/DlegendZ/MelayuSiaga-GIS/actions)
+runs the unit tests,
+and runs the integration tests on `qgis/qgis:3.44.15-noble` (Qt5) and
+`qgis/qgis:4.2.3-trixie` (Qt6).
 
-| Integration runtime | Acceptance |
-|---|---|
-| `qgis/qgis:3.44.15-noble` / Qt5 | 14 tests pass, including ZIP/CLI, context transfer and GUI worker style loading |
-| `qgis/qgis:4.2.3-trixie` / Qt6 | 14 tests pass, including ZIP/CLI, context transfer and GUI worker style loading |
-| Native Windows 3.44.15 | Two automated GUI regressions pass; desktop style recheck v2 PASSED in 1.16 s |
+Git for Windows may convert line endings, which changes the ZIP's checksum. Build a release ZIP
+from a clone made with `git -c core.autocrlf=false clone`.
 
-Run container integration with `python3 -m pytest tests/qgis -q` using the Docker
-mount above. The CI matrix uses both exact tags; publication was authorized on
-2026-10-13 and remote results are recorded in [PROGRESS](docs/PROGRESS.md).
-See [USER_GUIDE](docs/USER_GUIDE.md),
-[HUMAN_TASKS](docs/HUMAN_TASKS.md), and the [two-page brief](docs/TECHNICAL_BRIEF.pdf).
+See also [HUMAN_TASKS](docs/HUMAN_TASKS.md) and the
+[two-page technical brief](docs/TECHNICAL_BRIEF.pdf).
 
 ## License
 

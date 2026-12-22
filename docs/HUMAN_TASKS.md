@@ -60,7 +60,15 @@ and PPID redistribution permission is unconfirmed. This licensing decision is co
 `dist/km_flood_priority-local-data.zip` is separate, local and gitignored; attach it
 to the lecturer only if the lecturer permits it. Never commit or release that bundle.
 
-## Remaining human gates
+## Release 1.2.0
+
+- Publish [v1.2.0](https://github.com/DlegendZ/MelayuSiaga-GIS/releases/tag/v1.2.0) from `main` after CI passes. Attach only
+  `km_flood_priority-1.2.0.zip`, and never the study data.
+- Check the 85 corridor PPID rows against the PDF. Claude transcribed them and a second Claude
+  model checked them, but no person has.
+- Run the batch in [DEMO](DEMO.md) once on the laptop you will present with.
+
+## Remaining human gates (version 1.0.0)
 
 - Safe-point/closure verification can improve future runs; the accepted run proceeds
   with UNKNOWN and makes no route safety claim.

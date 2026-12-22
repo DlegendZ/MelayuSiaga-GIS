@@ -548,3 +548,21 @@ no-push instruction; this update does not claim global Phase 5/6 acceptance.
 5. Plugin fixes found on the way: an empty event file now means "no records" instead of an
    error, and `compute_priority` takes KELURAHAN so a no-record kelurahan keeps its name.
 6. Checks: 132 unit tests and 14 QGIS 3.44.15 integration tests pass.
+
+## 2026-12-22: Version 1.2.0 prepared for release
+
+1. PR #1 merged the corridor study and plugin 1.2.0 into main at 88c53a6. Its CI failed in the
+   QGIS 3.44.15 job with exit code 139. The unit job and the QGIS 4.2.3 job passed.
+2. The same crash appeared on Windows. All tests passed, then QGIS crashed while it shut down.
+   A refused input, such as the same kelurahan twice, kept its open layers alive until after
+   QGIS had closed. `release_layers_on_refusal` in `algorithms/base.py` now closes them at once.
+   A new test fails without the fix.
+3. Local checks on QGIS 3.44.15 gave 145 unit tests and 28 integration tests passed, with three
+   clean exits in a row.
+4. Two clean clones of commit 4100615 built the same `km_flood_priority-1.2.0.zip`. It has
+   **89,818 bytes** and SHA-256
+   `fe6b03045e222e55caa6c107b00ef54277ac421aeb341895239caae03809aa44`. Every packaged file
+   equals the commit, and the ZIP has no study data.
+5. The code from that ZIP ran the ten-kelurahan batch on the real data. All 105 RW match
+   `corridor_results.csv` in class, final score and rank.
+6. README, the user guide, the brief and both reports now describe version 1.2.0.

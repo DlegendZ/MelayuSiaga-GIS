@@ -4,7 +4,7 @@ F1/F2/F3 are generated from the real accepted working set by
 `scripts/render_figures.py`. F2's full claim limits and robustness are in
 [F2_caption.md](F2_caption.md). Map exports do not substitute for S1/S2 screenshots.
 
-S1_pipeline.png and S2_results.png are now supplied: genuine QGIS 3.44.15 Windows
+S1_pipeline.png and S2_results.png come from version 1.0.0. They are genuine QGIS 3.44.15 Windows
 screenshots, operated by Claude under Raynald's instructions (reported 2026-10-13).
 S2 shows the styled package after reopening, before the GUI automatic style fix;
 it does not claim a manual rerun of that fix. Both screenshots are embedded in README.
@@ -19,7 +19,7 @@ acceptance evidence, not replacements for the original map/attribute-table S2.
 
 ## Capture on Windows (5 minutes after installation)
 
-1. Install `dist/km_flood_priority-1.0.0.zip` in QGIS. Open Processing Toolbox and
+1. Install `km_flood_priority-1.2.0.zip` in QGIS. Open Processing Toolbox and
    expand KM Flood Priority. Open Run full pipeline… with the actual local inputs.
 2. Capture **S1_pipeline.png** with the provider and pipeline dialog visible;
    the input parameters must be legible. Use Windows Snipping Tool, then save here.

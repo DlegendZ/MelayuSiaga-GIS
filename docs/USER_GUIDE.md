@@ -1,24 +1,16 @@
 # KM Flood Priority user guide
 
-The local ZIP is installable. Automated acceptance passed on QGIS 3.44.15 and 4.2.3,
-including ZIP activation and GUI result loading. Raynald reported a Windows run
-on QGIS 3.44.15: 1.72 s, with priority_table, access_by_rw and events identical to
-Phase 4. The operator was Claude under Raynald's instructions. S1/S2 are genuine
-Windows screenshots. S2 shows the package reopened before the automatic style fix.
-The first repaired ZIP failed Raynald's desktop style recheck (pipeline 1.2 s,
-28 source / 56 normalized rows, zero errors). The replacement retains callbacks
-at module level and passes two native Windows GUI regression paths. **Desktop style
-recheck v2 PASSED on 2026-10-13 in 1.16 s**, operated by Claude on Raynald's laptop
-under his instructions, with five callback entries, five restored styles and
-categorized priority without reopening. The earlier same-context test did not cover
-wrapper lifetime. Both the failure and the successful replacement are preserved.
+This guide covers version 1.2.0. Download the ZIP from the
+[v1.2.0 release](https://github.com/DlegendZ/MelayuSiaga-GIS/releases/tag/v1.2.0). The integration tests run on QGIS 3.44.15 and 4.2.3.
+The Windows desktop acceptance below belongs to version 1.0.0, and
+[PROGRESS](PROGRESS.md) holds its full record.
 
 ## Install and run on Windows
 
 1. Install **QGIS 3.44 LTR** using the Windows installer from [QGIS Downloads](https://qgis.org/download/).
    Download/installation usually takes 10–15 minutes. Start QGIS after installation.
 2. Plugins → Manage and Install Plugins → Install from ZIP. Select
-   `dist/km_flood_priority-1.2.0.zip` and install it. The plugin menu has Run full
+   `km_flood_priority-1.2.0.zip` and install it. The plugin menu has Run full
    pipeline…, Load sample data and Help; the Processing Toolbox has seven algorithms.
 3. Drag `data/processed/inputs.gpkg` into QGIS and select its five layers. This build
    excludes real sample data by Raynald's 2026-10-13 licensing decision; Load sample
@@ -79,7 +71,7 @@ source impact totals are not allocated to individual RWs and must not be summed 
 exploded rows. The current accepted PPID check was delegated to Claude by Raynald;
 its provenance is retained in events.notes.
 
-## Manual acceptance record
+## Manual acceptance record (version 1.0.0)
 
 | Check | Status |
 |---|---|
@@ -103,7 +95,7 @@ S1/S2 are embedded in README. The successful new run has separate
 [callback-log evidence](figures/S2_style_recheck_v2_log.jpg); original S2 remains
 evidence of the reopened-package view.
 
-## Recheck the updated ZIP (2 minutes)
+## Recheck the version 1.0.0 ZIP (2 minutes)
 
 **Completed: PASSED on 2026-10-13.** These steps document the acceptance procedure
 and can be reused by the independent tester; Raynald does not need to repeat it.
