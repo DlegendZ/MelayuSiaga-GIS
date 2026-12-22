@@ -13,3 +13,13 @@ python scripts/build_brief_pdf.py
 
 Figures come from [figures](figures/). The F2 caption with RT locations and robustness
 detail is [F2_caption.md](figures/F2_caption.md).
+
+The two-page final submission is [FINAL_SUBMISSION.pdf](FINAL_SUBMISSION.pdf), built from
+[report/final_submission.html](report/final_submission.html). The eight-page version with every
+figure is [FINAL_REPORT_FULL.pdf](FINAL_REPORT_FULL.pdf), built from
+[report/final_report_full.html](report/final_report_full.html). The same script prints both:
+
+```bat
+python scripts/build_brief_pdf.py --source docs/report/final_submission.html --output docs/FINAL_SUBMISSION.pdf
+python scripts/build_brief_pdf.py --source docs/report/final_report_full.html --output docs/FINAL_REPORT_FULL.pdf --max-pages 12
+```

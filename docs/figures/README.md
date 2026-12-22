@@ -39,3 +39,7 @@ The Windows acceptance checklist and current parameter table are in
 [USER_GUIDE](../USER_GUIDE.md). Installation may take 10–15 minutes separately from
 the five-minute evidence capture. A different group member must also perform the
 clean-copy reproduction before final submission acceptance.
+
+F6_plugin_output.png is a headless QGIS 3.44.15 render of the 1.2.0 merge output around
+Kampung Melayu, in the plugin's default class style with the Kali Ciliwung on top. It is a
+map export of real results, not a Windows UI screenshot.

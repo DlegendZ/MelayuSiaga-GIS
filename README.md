@@ -242,6 +242,20 @@ Jakarta Timur kelurahan along the Ciliwung and merges the results into one corri
 of 105 RW. The steps, the selection rule, the factor table and the weights are in
 [METHODOLOGY → Ciliwung corridor](docs/METHODOLOGY.md#ciliwung-corridor).
 
+[DEMO](docs/DEMO.md) shows the same result made inside QGIS with the plugin.
+[REPRODUCE_CORRIDOR](docs/REPRODUCE_CORRIDOR.md) walks through every step, from the
+downloads to the final map, with what to check after each one. To rebuild the whole ranking
+from the raw downloads alone, run this from PowerShell:
+
+```powershell
+& "C:\Program Files\QGIS 3.44.15\bin\python-qgis-ltr.bat" scripts/rebuild_corridor.py --overwrite
+```
+
+It copies only the raw snapshots (DKI boundaries, Overpass responses, the FABDEM tile and the
+checked PPID event table) into `data/rebuild`, regenerates every derived file without network
+access, and compares the new ranking with `data/corridor/corridor_results.csv`. Open
+`data/rebuild/corridor/corridor_results.gpkg` in QGIS. It loads styled by `final_score`.
+
 ## Data sources and licenses
 
 See [DATA_SOURCES](docs/DATA_SOURCES.md) for URLs, precision, dates and SHA-256s.
