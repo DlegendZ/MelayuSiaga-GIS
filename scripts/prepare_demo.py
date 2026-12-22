@@ -11,20 +11,18 @@ import warnings
 from pathlib import Path
 
 try:
-    from ._common import ROOT, write_json
+    from ._common import DATA, write_json
 except ImportError:
-    from _common import ROOT, write_json
+    from _common import DATA, write_json
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inputs", type=Path, default=ROOT / "data/processed/inputs.gpkg")
-    parser.add_argument("--events", type=Path, default=ROOT / "data/processed/events_all.csv")
-    parser.add_argument("--sources", type=Path, default=ROOT / "data/clean/sources.csv")
-    parser.add_argument("--output", type=Path, default=ROOT / "data/processed/demo_results.gpkg")
-    parser.add_argument(
-        "--project", type=Path, default=ROOT / "data/processed/MelayuSiaga_demo.qgz"
-    )
+    parser.add_argument("--inputs", type=Path, default=DATA / "processed/inputs.gpkg")
+    parser.add_argument("--events", type=Path, default=DATA / "processed/events_all.csv")
+    parser.add_argument("--sources", type=Path, default=DATA / "clean/sources.csv")
+    parser.add_argument("--output", type=Path, default=DATA / "processed/demo_results.gpkg")
+    parser.add_argument("--project", type=Path, default=DATA / "processed/MelayuSiaga_demo.qgz")
     parser.add_argument(
         "--open", action="store_true", help="Open the saved project in desktop QGIS"
     )

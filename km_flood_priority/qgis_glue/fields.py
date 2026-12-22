@@ -53,6 +53,7 @@ _PRIORITY_INTS = {
     "depth_known_n",
     "max_affected_kk",
     "rank_in_class",
+    "final_rank",
 }
 PRIORITY_FIELDS = [
     (
@@ -62,7 +63,15 @@ PRIORITY_FIELDS = [
         else "date"
         if name in {"first_date", "last_date"}
         else "real"
-        if name == "low_conf_share"
+        if name
+        in {
+            "low_conf_share",
+            "historical_score",
+            "flood_prone_score",
+            "terrain_score",
+            "embankment_share",
+            "final_score",
+        }
         else "str",
     )
     for name in PriorityRecord.__dataclass_fields__

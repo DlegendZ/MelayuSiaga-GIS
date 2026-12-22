@@ -12,9 +12,9 @@ from pathlib import Path
 from urllib.parse import quote
 
 try:
-    from ._common import ROOT, write_json
+    from ._common import DATA, write_json
 except ImportError:
-    from _common import ROOT, write_json
+    from _common import DATA, write_json
 
 from km_flood_priority.core.priority import compute_priority
 from km_flood_priority.core.schema import AccessRecord, Event, PriorityParameters, PriorityRecord
@@ -22,7 +22,7 @@ from km_flood_priority.core.schema import AccessRecord, Event, PriorityParameter
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=ROOT / "data/processed/results.gpkg")
+    parser.add_argument("--input", type=Path, default=DATA / "processed/results.gpkg")
     parser.add_argument("--output", type=Path)
     parser.add_argument(
         "--review-status",

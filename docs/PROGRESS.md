@@ -485,3 +485,66 @@ no-push instruction; this update does not claim global Phase 5/6 acceptance.
    The optional 30–60 second demo recording is separate. Phase 6/global submission
    completion is not asserted. The historical no-push entries remain historical;
    this publication follows Raynald's later explicit authorization.
+
+## 2026-12-07 — Clean-clone reproduction and brief PDF
+
+1. Claude ran the complete README path from a fresh clone of public main 6f8463d on
+   Moses's Windows laptop with QGIS 3.44.15, at Moses's request. `fetch_admin_boundaries.py`
+   failed with HTTP 403. The DKI gateway now blocks any ArcGIS where clause that
+   contains AND. `select_area` now queries the kelurahan name alone, after checking
+   that the name occurs in only one kecamatan. Two unit tests cover the new behavior.
+   With the fix, the run reproduced Phase 4 for all nine RW. Details are in the
+   [reproduction report](REPRODUCIBILITY_CHECK.md#result-from-2026-12-07).
+2. The 28 PPID rows were drafted with the pdfplumber extractor and checked visually
+   against the rendered PDF. All 28 match.
+3. Built the two-page A4 brief from `docs/brief/technical_brief.html`. Rebuild it with
+   `scripts/build_brief_pdf.py`, which fails above two pages.
+   `docs/TECHNICAL_BRIEF.md` now points to the PDF. Unit tests: 118 passed, 99.18% core coverage.
+4. Open human items: lecturer framing and language (message in HUMAN_TASKS),
+   group acceptance of the agent-operated reproduction, and submission.
+
+## 2026-12-07 — Terrain context
+
+1. Added `scripts/terrain_context.py`, run with QGIS Python. It computes each RW's
+   elevation and height above the Ciliwung from FABDEM v1-2 (D8) and the OSM Ciliwung
+   centerline (D9), writes `data/processed/terrain_by_rw.csv`, and renders
+   `docs/figures/F4_terrain_context.png`. Two unit tests cover the per-RW summary.
+2. Two Gemini Neon agents, run through the `agy` CLI, acquired D8 and D9 in parallel.
+   Claude verified both SHA-256 values against their metadata before use.
+3. Findings are in [METHODOLOGY → Terrain context](METHODOLOGY.md#terrain-context).
+   RW 07/08 sit lowest. RW 02/03 are almost as low with no 2025 record. The ordering holds
+   across four grid and radius variants. Terrain is context only and changes no class.
+4. The brief's page 2 now has F4 and a terrain paragraph. It still builds to two pages.
+
+## 2026-12-07 — Final score (plugin 1.1.0)
+
+1. `compute_priority` accepts an optional terrain table and `TERRAIN_WEIGHT` (default
+   0.25). `rw_priority` gains `historical_score`, `terrain_score`, `final_score` and
+   `final_rank`. Classes are unchanged. Five unit tests cover the score, the fallback,
+   missing RW and weight bounds.
+2. The QGIS 3.44.15 pipeline on the clean-clone inputs gives the order 04, 05, 07, 08,
+   03, 02, 09, 01, 06, with classes identical to the reproduction run.
+3. `scripts/weight_sensitivity.py` shows that the order holds for TERRAIN_WEIGHT 0.01 to
+   0.75. Weights and their basis are in [METHODOLOGY → Final score](METHODOLOGY.md#final-score).
+4. All 14 QGIS integration tests pass on local QGIS 3.44.15, run with pytest from a scratch
+   folder outside QGIS. Not yet done: QGIS 4.2.3 integration tests (they need Docker), a
+   v1.1.0 release, and group acceptance of the changed output.
+
+## 2026-12-07 — Ciliwung corridor and OSM factors
+
+1. The study area grew from Kampung Melayu to the ten Jakarta Timur kelurahan along the
+   Ciliwung (1,735 ha, 105 RW), selected by `scripts/select_corridor.py`.
+2. Scripts take a `KMFLOOD_DATA` data root and kelurahan arguments, so
+   `scripts/run_corridor.py` runs the existing chain per kelurahan. `fetch_osm.py --tiles`
+   splits busy queries. Overpass mirrors returned 502s and a server-side database error
+   during the run, so some kelurahan needed several retries. Kampung Melayu reuses the
+   2026-12-07 clean-clone snapshot.
+3. 85 new PPID rows for five kelurahan were transcribed by Claude Opus and checked cell by
+   cell by Claude Sonnet: 85 matches, no missed or extra rows.
+4. The factor table adds the OSM flood-prone share F and the embankment share P. The final
+   score is 0.6 H + 0.2 F + 0.2 T (1 - r P) with r = 0, because embanked and unembanked RW
+   have 2025 records at similar rates. Weight checks and the evidence table are in
+   [METHODOLOGY → Final score](METHODOLOGY.md#final-score).
+5. Plugin fixes found on the way: an empty event file now means "no records" instead of an
+   error, and `compute_priority` takes KELURAHAN so a no-record kelurahan keeps its name.
+6. Checks: 132 unit tests and 14 QGIS 3.44.15 integration tests pass.

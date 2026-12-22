@@ -4,7 +4,9 @@ qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 description=Verification-priority and safe-point access analysis for recorded floods in Kelurahan Kampung Melayu, Jakarta Timur.
 about=Validates recorded events, groups episodes per RW, classifies verification priority, and tests access using verified safe points and road closures. Missing access evidence produces UNKNOWN. No recorded event does not mean safe.
-version=1.0.0
+version=1.2.0
+changelog=1.2.0: Run full pipeline gains an optional Corridor map and River line, so a batch with one row per kelurahan grows one ranked corridor map with the river on top and the OpenStreetMap world map underneath, loaded in the final_score style; new Run whole corridor algorithm (every kelurahan, then merge, in one dialog) and Merge kelurahan results into one corridor ranking algorithm (corridor_rank; final_score map style like brief figure F5, with the class style as an alternative; optional river line drawn on top).
+    1.1.0: optional terrain table adds historical_score, terrain_score, final_score and final_rank; classes are unchanged.
 author=Raynald Arvan Lim, Alden Viriya Tanudjaja, Moses Handoyo
 email=raynald.lim@binus.ac.id, alden.tanudjaja@binus.ac.id, moses.handoyo@binus.ac.id
 repository=https://github.com/DlegendZ/MelayuSiaga-GIS

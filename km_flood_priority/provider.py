@@ -1,4 +1,4 @@
-"""Processing provider with five offline recorded-event algorithms."""
+"""Processing provider with seven offline recorded-event algorithms."""
 
 from pathlib import Path
 
@@ -8,6 +8,8 @@ from qgis.PyQt.QtGui import QIcon
 from .algorithms.compute_priority import ComputePriorityAlgorithm
 from .algorithms.export_package import ExportPackageAlgorithm
 from .algorithms.import_validate import ImportValidateAlgorithm
+from .algorithms.merge_corridor import MergeCorridorAlgorithm
+from .algorithms.run_corridor import RunCorridorAlgorithm
 from .algorithms.run_pipeline import RunPipelineAlgorithm
 from .algorithms.test_access import TestAccessAlgorithm
 
@@ -32,6 +34,8 @@ class KMFloodProvider(QgsProcessingProvider):
             TestAccessAlgorithm,
             ComputePriorityAlgorithm,
             ExportPackageAlgorithm,
+            MergeCorridorAlgorithm,
+            RunCorridorAlgorithm,
         ):
             self.addAlgorithm(algorithm())
 

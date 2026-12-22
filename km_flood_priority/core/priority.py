@@ -9,6 +9,7 @@ from .schema import (
 )
 
 ACCESS_ORDER = {"REACHABLE": 0, "UNKNOWN": 1, "CUT_OFF": 2}
+CLASS_SCORE = {"NO_RECORD": 0.0, "VERIFY": 1 / 3, "MEDIUM": 2 / 3, "HIGH": 1.0}
 
 
 def classify(n_records, n_episodes, max_depth_cm, access_worst, parameters):
@@ -52,6 +53,7 @@ def compute_priority(
     *,
     access=None,
     scenario_rw=None,
+    factors=None,
     parameters=None,
     kelurahan="KAMPUNG MELAYU",
     run_id="",
@@ -111,19 +113,46 @@ def compute_priority(
                 f"access {row.access_worst}{reason}"
             )
         rows.append(row)
+
+    def evidence_order(row):
+        return (
+            -row.n_episodes,
+            row.max_depth_cm is None,
+            -(row.max_depth_cm or 0),
+            -row.last_date.toordinal() if row.last_date else 0,
+            row.rw_no,
+        )
+
     for class_name in {row.priority_class for row in rows}:
         in_class = sorted(
-            [row for row in rows if row.priority_class == class_name],
-            key=lambda row: (
-                -row.n_episodes,
-                row.max_depth_cm is None,
-                -(row.max_depth_cm or 0),
-                -row.last_date.toordinal() if row.last_date else 0,
-                row.rw_no,
-            ),
+            [row for row in rows if row.priority_class == class_name], key=evidence_order
         )
         for rank, row in enumerate(in_class, start=1):
             row.rank_in_class = rank
+    missing = None if factors is None else sorted(set(rw_numbers) - set(factors))
+    if missing:
+        raise ValueError(f"Factor table has no row for RW {missing}")
+    w_flood, w_terrain = parameters.flood_prone_weight, parameters.terrain_weight
+    for row in rows:
+        record = CLASS_SCORE[row.priority_class]
+        row.historical_score = round(record, 3)
+        if factors is None:
+            row.final_score = row.historical_score
+            continue
+        factor = factors[row.rw_no]
+        terrain = factor.low_share * (1 - parameters.embankment_reduction * factor.embankment_share)
+        row.flood_prone_score = round(factor.flood_prone_share, 3)
+        row.terrain_score = round(terrain, 3)
+        row.embankment_share = round(factor.embankment_share, 3)
+        row.final_score = round(
+            (1 - w_flood - w_terrain) * record
+            + w_flood * factor.flood_prone_share
+            + w_terrain * terrain,
+            3,
+        )
+    by_score = sorted(rows, key=lambda row: (-row.final_score, *evidence_order(row)))
+    for rank, row in enumerate(by_score, start=1):
+        row.final_rank = rank
     unassigned = _aggregate([e for e in canonical if e.rw_no is None], None, kelurahan, run_id)
     unassigned.priority_class = "VERIFY" if unassigned.n_records else "NO_RECORD"
     unassigned.class_reason = (

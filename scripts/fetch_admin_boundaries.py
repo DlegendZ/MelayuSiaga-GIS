@@ -7,9 +7,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
-    from ._common import ROOT, get_json, save_snapshot
+    from ._common import DATA, get_json, save_snapshot
 except ImportError:
-    from _common import ROOT, get_json, save_snapshot
+    from _common import DATA, get_json, save_snapshot
 
 from km_flood_priority.core.normalize import normalize_name, parse_rw
 
@@ -20,26 +20,28 @@ KEL_SERVICE = f"{SERVER}/Batas_Administrasi_Kelurahan_DKI_Jakarta/FeatureServer"
 
 def select_area(layer_url, kelurahan="KAMPUNG MELAYU", kecamatan="JATINEGARA"):
     query = {
-        "where": "wadmkd LIKE '%MELAYU%'",
+        "where": "wadmkd LIKE '%{}%'".format(normalize_name(kelurahan).replace("'", "''")),
         "outFields": "wadmkd,wadmkc",
         "returnDistinctValues": "true",
         "returnGeometry": "false",
         "f": "json",
     }
     names, _, _ = get_json(f"{layer_url}/query", query)
-    matches = []
+    pairs = []
     for feature in names.get("features", []):
         attrs = feature["attributes"]
         print(f"Available area: {attrs.get('wadmkd')} / {attrs.get('wadmkc')}")
-        if (normalize_name(attrs.get("wadmkd")), normalize_name(attrs.get("wadmkc"))) == (
-            normalize_name(kelurahan),
-            normalize_name(kecamatan),
-        ):
-            matches.append((attrs["wadmkd"], attrs["wadmkc"]))
+        pairs.append((attrs.get("wadmkd"), attrs.get("wadmkc")))
+    target = (normalize_name(kelurahan), normalize_name(kecamatan))
+    matches = [pair for pair in pairs if tuple(map(normalize_name, pair)) == target]
     if len(matches) != 1:
         raise ValueError(f"{layer_url}: expected one exact study-area name pair, found {matches}")
-    area, district = (name.replace("'", "''") for name in matches[0])
-    return f"wadmkd='{area}' AND wadmkc='{district}'"
+    area = matches[0][0]
+    if sum(normalize_name(name) == target[0] for name, _ in pairs) != 1:
+        raise ValueError(f"{layer_url}: kelurahan {area} exists in more than one kecamatan")
+    # The Jakarta gateway rejects any where clause containing AND (HTTP 403, observed
+    # 2026-12-07), so the kelurahan name must identify the study area on its own.
+    return "wadmkd='{}'".format(area.replace("'", "''"))
 
 
 def fetch_layer(layer_url, where):
@@ -75,10 +77,12 @@ def validate_rw(result):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "data/raw/admin")
+    parser.add_argument("--output-dir", type=Path, default=DATA / "raw/admin")
     parser.add_argument(
         "--date", default=datetime.now(timezone(timedelta(hours=7))).strftime("%Y%m%d")
     )
+    parser.add_argument("--kelurahan", default="KAMPUNG MELAYU")
+    parser.add_argument("--kecamatan", default="JATINEGARA")
     parser.add_argument(
         "--locator-only",
         action="store_true",
@@ -108,10 +112,11 @@ def main(argv=None):
         )
         print(f"Saved {len(result['features'])} official locator polygons: {path}")
         return 0
-    rw_where = select_area(RW_URL)
+    slug = normalize_name(args.kelurahan).lower().replace(" ", "_")
+    rw_where = select_area(RW_URL, args.kelurahan, args.kecamatan)
     rw, raw, url, query = fetch_layer(RW_URL, rw_where)
     numbers = validate_rw(rw)
-    rw_path = args.output_dir / f"rw_kampung_melayu_{args.date}.geojson"
+    rw_path = args.output_dir / f"rw_{slug}_{args.date}.geojson"
     save_snapshot(
         rw_path,
         raw,
@@ -129,9 +134,9 @@ def main(argv=None):
             f"Kelurahan service layer discovery is ambiguous: {json.dumps(candidates)}"
         )
     kel_url = f"{KEL_SERVICE}/{candidates[0]['id']}"
-    kel_where = select_area(kel_url)
+    kel_where = select_area(kel_url, args.kelurahan, args.kecamatan)
     kel, raw, url, query = fetch_layer(kel_url, kel_where)
-    kel_path = args.output_dir / f"kelurahan_kampung_melayu_{args.date}.geojson"
+    kel_path = args.output_dir / f"kelurahan_{slug}_{args.date}.geojson"
     save_snapshot(
         kel_path,
         raw,

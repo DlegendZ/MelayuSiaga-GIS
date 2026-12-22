@@ -235,11 +235,33 @@ file. F1 needs the separate official locator acquisition:
 parameters and versions are recorded in `run_info`. Code is deterministic at the
 table level; UUID/timestamps are intentionally new for each run.
 
+## Ciliwung corridor study
+
+The plugin runs one kelurahan at a time. `scripts/run_corridor.py` runs it for all ten
+Jakarta Timur kelurahan along the Ciliwung and merges the results into one corridor ranking
+of 105 RW. The steps, the selection rule, the factor table and the weights are in
+[METHODOLOGY → Ciliwung corridor](docs/METHODOLOGY.md#ciliwung-corridor).
+
+[DEMO](docs/DEMO.md) shows the same result made inside QGIS with the plugin.
+[REPRODUCE_CORRIDOR](docs/REPRODUCE_CORRIDOR.md) walks through every step, from the
+downloads to the final map, with what to check after each one. To rebuild the whole ranking
+from the raw downloads alone, run this from PowerShell:
+
+```powershell
+& "C:\Program Files\QGIS 3.44.15\bin\python-qgis-ltr.bat" scripts/rebuild_corridor.py --overwrite
+```
+
+It copies only the raw snapshots (DKI boundaries, Overpass responses, the FABDEM tile and the
+checked PPID event table) into `data/rebuild`, regenerates every derived file without network
+access, and compares the new ranking with `data/corridor/corridor_results.csv`. Open
+`data/rebuild/corridor/corridor_results.gpkg` in QGIS. It loads styled by `final_score`.
+
 ## Data sources and licenses
 
 See [DATA_SOURCES](docs/DATA_SOURCES.md) for URLs, precision, dates and SHA-256s.
 Inputs use DKI indicative RW/kelurahan boundaries, PPID 2025 records and an OSM
-snapshot. **© OpenStreetMap contributors, ODbL.** Satu Data exports remain context
+snapshot. Terrain context (F4) uses FABDEM v1-2 (CC BY-NC-SA 4.0) and is never a
+classification input. **© OpenStreetMap contributors, ODbL.** Satu Data exports remain context
 or unresolved source evidence. No synthetic fixtures appear in product maps.
 
 The public plugin ZIP contains no real sample data. A separate, gitignored local
@@ -292,7 +314,7 @@ Run container integration with `python3 -m pytest tests/qgis -q` using the Docke
 mount above. The CI matrix uses both exact tags; publication was authorized on
 2026-10-13 and remote results are recorded in [PROGRESS](docs/PROGRESS.md).
 See [USER_GUIDE](docs/USER_GUIDE.md),
-[HUMAN_TASKS](docs/HUMAN_TASKS.md), and the [brief draft](docs/TECHNICAL_BRIEF.md).
+[HUMAN_TASKS](docs/HUMAN_TASKS.md), and the [two-page brief](docs/TECHNICAL_BRIEF.pdf).
 
 ## License
 

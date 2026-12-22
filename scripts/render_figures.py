@@ -7,21 +7,21 @@ from collections import Counter
 from pathlib import Path
 
 try:
-    from ._common import ROOT
+    from ._common import DATA, ROOT
     from .build_inputs import initialize_qgis, load_metric
 except ImportError:
-    from _common import ROOT
+    from _common import DATA, ROOT
     from build_inputs import initialize_qgis, load_metric
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--results", type=Path, default=ROOT / "data/processed/results.gpkg")
+    parser.add_argument("--results", type=Path, default=DATA / "processed/results.gpkg")
     parser.add_argument("--locator", type=Path)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "docs/figures")
     parser.add_argument("--dpi", type=int, default=200)
     args = parser.parse_args(argv)
-    locator_paths = sorted((ROOT / "data/raw/admin").glob("jakarta_timur_kelurahan_*.geojson"))
+    locator_paths = sorted((DATA / "raw/admin").glob("jakarta_timur_kelurahan_*.geojson"))
     locator = args.locator or (locator_paths[-1] if locator_paths else None)
     if locator is None or not args.results.is_file():
         parser.error("Real result package and official Jakarta Timur locator polygons are required")

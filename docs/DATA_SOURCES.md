@@ -16,6 +16,10 @@ gitignored until redistribution terms are confirmed.
 | D5 | [OpenStreetMap contributors / Overpass](https://overpass-api.de/api/interpreter) | Roads, buildings, candidate sites | Acquired 2026-10-12; © OpenStreetMap contributors, ODbL; 440 candidates are unverified |
 | D6 | BPBD / Kelurahan Kampung Melayu | Verified safe points | Human request and verification pending |
 | D7 | Cited event text / official bulletins | Verified road closures | Human curation pending |
+| D8 | [FABDEM v1-2 tile S07E106](https://huggingface.co/buckets/links-ads/fabdem/resolve/tiles/S10E100-N00E110_FABDEM_V1-2/S07E106_FABDEM_V1-2.tif) (Hawker et al. 2022, DOI 10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn) | Terrain context only | Acquired 2026-12-07 from the Fondazione LINKS COG mirror of the University of Bristol release; bare-earth, 1 arc-second (about 30 m), EGM2008; CC BY-NC-SA 4.0; SHA-256 `5cb28b57...a0af0c` |
+| D9 | [OpenStreetMap Ciliwung centerline](https://overpass-api.de/api/interpreter) | Terrain context only | Acquired 2026-12-07; ways 56676576 and 482170940 (`name=Ci Liwung`), continuous across the study bbox; © OpenStreetMap contributors, ODbL; SHA-256 `7e62a93f...a39d398` |
+| D10 | [OpenStreetMap corridor flood snapshot](https://overpass.private.coffee/api/interpreter) | Final-score factors F and P | Acquired 2026-12-07; Ciliwung ways, 69 `man_made=embankment` ways and 1,237 `flood_prone=yes` features (929 RT/RW boundary relations with `flood_latest=2014`); © OpenStreetMap contributors, ODbL; SHA-256 `72d6b201...7e5f11` |
+| D11 | [DKI kelurahan layer 85, Jakarta Timur](https://gis-dpmptsp.jakarta.go.id/arcgis/rest/services/Hosted/Batas_Administrasi_Kelurahan_DKI_Jakarta/FeatureServer/85) | Corridor selection and F1 locator | Acquired 2026-12-07, 65 polygons; per-kelurahan RW and boundary snapshots for the 10 corridor kelurahan sit under `data/corridor/<kelurahan>/raw/admin` with their own metadata |
 
 Keep one row per actual source in `data/clean/sources.csv`, using the source template.
 Public access does not establish permission to redistribute the dataset.

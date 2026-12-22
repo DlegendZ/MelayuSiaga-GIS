@@ -8,9 +8,9 @@ import uuid
 from pathlib import Path
 
 try:
-    from ._common import ROOT, read_csv, write_json
+    from ._common import DATA, read_csv, write_json
 except ImportError:
-    from _common import ROOT, read_csv, write_json
+    from _common import DATA, read_csv, write_json
 
 from km_flood_priority.core.normalize import parse_rw
 from km_flood_priority.core.schema import SAFE_POINT_COLUMNS
@@ -18,7 +18,7 @@ from km_flood_priority.core.validation import require_columns
 
 
 def latest(folder, pattern):
-    paths = sorted((ROOT / folder).glob(pattern))
+    paths = sorted(Path(folder).glob(pattern))
     if not paths:
         raise FileNotFoundError(f"No {pattern} in {folder}; acquire the real source first")
     return paths[-1]
@@ -77,7 +77,7 @@ def load_metric(path, name, *, repair=False):
     return layer
 
 
-def validate_boundaries(rw, boundary):
+def validate_boundaries(rw, boundary, reference_ha=None):
     from qgis.core import QgsGeometry
 
     numbers = []
@@ -98,9 +98,9 @@ def validate_boundaries(rw, boundary):
             f"Dissolved RW/boundary area ratio {ratio:.4f} exceeds ±5%; inspect sources"
         )
     hectares = kel_union.area() / 10000
-    area_warning = abs(hectares / 47.83 - 1) > 0.15
+    area_warning = reference_ha is not None and abs(hectares / reference_ha - 1) > 0.15
     if area_warning:
-        print(f"WARNING: boundary area {hectares:.2f} ha differs from recorded 47.83 ha by >15%")
+        print(f"WARNING: boundary area {hectares:.2f} ha differs from {reference_ha} ha by >15%")
     return kel_union, {
         "rw_numbers": sorted(numbers),
         "rw_count": len(numbers),
@@ -244,13 +244,14 @@ def main(argv=None):
     parser.add_argument("--safe-points", type=Path)
     parser.add_argument("--qgis-prefix", type=Path)
     parser.add_argument("--prepare-bbox-only", action="store_true")
-    parser.add_argument("--output", type=Path, default=ROOT / "data/processed/inputs.gpkg")
+    parser.add_argument("--reference-ha", type=float, help="Recorded area to warn against")
+    parser.add_argument("--output", type=Path, default=DATA / "processed/inputs.gpkg")
     parser.add_argument(
         "--overwrite", action="store_true", help="Explicitly confirm replacing generated output"
     )
     args = parser.parse_args(argv)
-    rw_path = args.rw or latest("data/raw/admin", "rw_kampung_melayu_*.geojson")
-    kel_path = args.kelurahan or latest("data/raw/admin", "kelurahan_kampung_melayu_*.geojson")
+    rw_path = args.rw or latest(DATA / "raw/admin", "rw_*_*.geojson")
+    kel_path = args.kelurahan or latest(DATA / "raw/admin", "kelurahan_*_*.geojson")
     if args.output.exists() and not args.overwrite and not args.prepare_bbox_only:
         parser.error("Output exists. Review it before explicitly confirming --overwrite.")
     application = initialize_qgis(args.qgis_prefix)
@@ -259,10 +260,10 @@ def main(argv=None):
 
         rw = load_metric(rw_path, "rw", repair=True)
         kel = load_metric(kel_path, "kelurahan_boundary", repair=True)
-        kel_union, report = validate_boundaries(rw, kel)
+        kel_union, report = validate_boundaries(rw, kel, args.reference_ha)
         buffer_layer, bbox = buffer_and_bbox(kel_union)
         write_json(
-            ROOT / "data/interim/network_bbox.json",
+            DATA / "interim/network_bbox.json",
             {
                 "bbox_4326": bbox,
                 "buffer_m": 1000,
@@ -272,11 +273,11 @@ def main(argv=None):
             },
         )
         if args.prepare_bbox_only:
-            write_json(ROOT / "data/interim/boundary_validation.json", report)
+            write_json(DATA / "interim/boundary_validation.json", report)
             print(f"Boundary validation passed; {report['rw_count']} RW; network bbox={bbox}")
             return 0
-        roads_path = args.roads or latest("data/raw/osm", "roads_*.geojson")
-        buildings_path = args.buildings or latest("data/raw/osm", "buildings_*.geojson")
+        roads_path = args.roads or latest(DATA / "raw/osm", "roads_*.geojson")
+        buildings_path = args.buildings or latest(DATA / "raw/osm", "buildings_*.geojson")
         layers = {
             "rw": processing.run(
                 "native:clip",
@@ -303,8 +304,8 @@ def main(argv=None):
         safe_path = args.safe_points
         if safe_path is None:
             options = [
-                ROOT / "data/clean/safe_points.csv",
-                ROOT / "data/interim/safe_point_candidates_osm.csv",
+                DATA / "clean/safe_points.csv",
+                DATA / "interim/safe_point_candidates_osm.csv",
             ]
             safe_path = next((path for path in options if path.exists()), None)
         layers["safe_points"] = safe_points_layer(safe_path)

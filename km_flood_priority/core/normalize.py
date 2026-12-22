@@ -196,6 +196,6 @@ def import_events(
             exploded_rows=exploded,
         ),
     )
-    if not events:
+    if rows and not events:
         raise NoValidRowsError(result)
     return result

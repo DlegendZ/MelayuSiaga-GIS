@@ -4,6 +4,7 @@ from pathlib import Path
 
 from qgis.core import QgsMapLayer, QgsProcessingLayerPostProcessorInterface
 from qgis.PyQt import sip
+from qgis.PyQt.QtXml import QDomDocument
 
 STYLE_DIR = Path(__file__).parents[1] / "styles"
 SPATIAL_STYLES = {"rw_priority", "access_routes", "safe_points", "roads", "kelurahan_boundary"}
@@ -45,6 +46,25 @@ class PackageStylePostProcessor(QgsProcessingLayerPostProcessorInterface):
         )
 
 
+def load_qml(layer, path):
+    """Apply a QML file, even to a GeoPackage layer that already stores a default style.
+
+    QgsVectorLayer.loadNamedStyle prefers the database default over the file it is given.
+    Raises ValueError if the file cannot be read or applied.
+    """
+    document = QDomDocument()
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as error:
+        raise ValueError(f"Could not read {Path(path).name}: {error}") from error
+    parsed = document.setContent(text)
+    if not (parsed[0] if isinstance(parsed, tuple) else parsed):
+        raise ValueError(f"{Path(path).name} is not valid QML")
+    success, message = layer.importNamedStyle(document)
+    if not success:
+        raise ValueError(f"Could not apply {Path(path).name}: {message}")
+
+
 def apply_style(layer, name):
     if name not in SPATIAL_STYLES:
         return
@@ -55,11 +75,16 @@ def apply_style(layer, name):
 
 def save_default_style(layer, name):
     apply_style(layer, name)
+    save_style_to_database(layer, name)
+
+
+def save_style_to_database(layer, name, default=True):
+    """Store the layer's current style in its GeoPackage; raise ValueError on failure."""
     description = (
         "KM Flood Priority: recorded-event verification; missing access evidence is UNKNOWN"
     )
     if hasattr(layer, "saveStyleToDatabaseV2"):
-        flags, error = layer.saveStyleToDatabaseV2(name, description, True, "")
+        flags, error = layer.saveStyleToDatabaseV2(name, description, default, "")
 
         # Qt6 exposes these as Enum values rather than the Qt5 integer wrappers.
         def bits(item):
@@ -71,6 +96,6 @@ def save_default_style(layer, name):
         if bits(flags) & fatal:
             raise ValueError(f"Could not embed {name} style: {error}")
     else:
-        error = layer.saveStyleToDatabase(name, description, True, "")
+        error = layer.saveStyleToDatabase(name, description, default, "")
         if error:
             raise ValueError(f"Could not embed {name} style: {error}")

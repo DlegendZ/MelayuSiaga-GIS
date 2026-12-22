@@ -10,20 +10,24 @@ import tempfile
 from pathlib import Path
 
 try:
-    from ._common import ROOT, write_json
+    from ._common import DATA, ROOT, write_json
 except ImportError:
-    from _common import ROOT, write_json
+    from _common import DATA, ROOT, write_json
 
 DEFAULT_IMAGE = "qgis/qgis:3.44.15-noble"
 
 
-def main(argv=None):
+def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inputs", type=Path, default=ROOT / "data/processed/inputs.gpkg")
-    parser.add_argument("--events", type=Path, default=ROOT / "data/processed/events_all.csv")
-    parser.add_argument("--sources", type=Path, default=ROOT / "data/clean/sources.csv")
+    parser.add_argument("--inputs", type=Path, default=DATA / "processed/inputs.gpkg")
+    parser.add_argument("--events", type=Path, default=DATA / "processed/events_all.csv")
+    parser.add_argument("--sources", type=Path, default=DATA / "clean/sources.csv")
     parser.add_argument("--closures", type=Path)
-    parser.add_argument("--output", type=Path, default=ROOT / "data/processed/results.gpkg")
+    parser.add_argument("--factors", type=Path, help="terrain_context.py factor table")
+    parser.add_argument("--flood-prone-weight", type=float, default=0.2)
+    parser.add_argument("--terrain-weight", type=float, default=0.2)
+    parser.add_argument("--embankment-reduction", type=float, default=0.0)
+    parser.add_argument("--output", type=Path, default=DATA / "processed/results.gpkg")
     parser.add_argument("--kelurahan", default="KAMPUNG MELAYU")
     parser.add_argument("--kecamatan", default="JATINEGARA")
     parser.add_argument("--episode-gap-days", type=int, default=2)
@@ -35,6 +39,41 @@ def main(argv=None):
     parser.add_argument("--qgis-process", default="qgis_process")
     parser.add_argument("--docker", action="store_true")
     parser.add_argument("--image", default=DEFAULT_IMAGE)
+    return parser
+
+
+def pipeline_parameters(args):
+    """Return the kmflood:run_pipeline parameters for parsed command-line arguments."""
+    inputs = {
+        "RW_LAYER": f"{args.inputs.resolve()}|layername=rw",
+        "RW_FIELD": "wadmrw",
+        "ROADS": f"{args.inputs.resolve()}|layername=roads",
+        "SAFE_POINTS": f"{args.inputs.resolve()}|layername=safe_points",
+        "KELURAHAN_BOUNDARY": f"{args.inputs.resolve()}|layername=kelurahan_boundary",
+        "EVENTS_CSV": str(args.events.resolve()),
+        "SOURCES_CSV": str(args.sources.resolve()),
+        "OUTPUT_GPKG": str(args.output.resolve()),
+        "KELURAHAN": args.kelurahan,
+        "KECAMATAN": args.kecamatan,
+        "EPISODE_GAP_DAYS": args.episode_gap_days,
+        "REC_HIGH": args.rec_high,
+        "REC_MED": args.rec_med,
+        "DEPTH_HIGH_CM": args.depth_high_cm,
+        "USE_UNVERIFIED_SAFE_POINTS": args.use_unverified_safe_points,
+        "FLOOD_PRONE_WEIGHT": args.flood_prone_weight,
+        "TERRAIN_WEIGHT": args.terrain_weight,
+        "EMBANKMENT_REDUCTION": args.embankment_reduction,
+        "OVERWRITE": args.overwrite,
+    }
+    if args.closures:
+        inputs["CLOSURES_CSV"] = str(args.closures.resolve())
+    if args.factors:
+        inputs["FACTORS_CSV"] = str(args.factors.resolve())
+    return inputs
+
+
+def main(argv=None):
+    parser = build_parser()
     args = parser.parse_args(argv)
     for name in ("inputs", "events", "sources"):
         if not getattr(args, name).is_file():
@@ -90,6 +129,10 @@ def main(argv=None):
         ]
         if args.closures:
             command.extend(["--closures", mounted(args.closures)])
+        if args.factors:
+            command.extend(["--factors", mounted(args.factors)])
+        for flag in ("flood_prone_weight", "terrain_weight", "embankment_reduction"):
+            command.extend([f"--{flag.replace('_', '-')}", str(getattr(args, flag))])
         if args.use_unverified_safe_points:
             command.append("--use-unverified-safe-points")
         if args.overwrite:
@@ -98,26 +141,7 @@ def main(argv=None):
     binary = shutil.which(args.qgis_process)
     if binary is None:
         parser.error("qgis_process unavailable; use --docker or run from QGIS/OSGeo4W shell")
-    inputs = {
-        "RW_LAYER": f"{args.inputs.resolve()}|layername=rw",
-        "RW_FIELD": "wadmrw",
-        "ROADS": f"{args.inputs.resolve()}|layername=roads",
-        "SAFE_POINTS": f"{args.inputs.resolve()}|layername=safe_points",
-        "KELURAHAN_BOUNDARY": f"{args.inputs.resolve()}|layername=kelurahan_boundary",
-        "EVENTS_CSV": str(args.events.resolve()),
-        "SOURCES_CSV": str(args.sources.resolve()),
-        "OUTPUT_GPKG": str(args.output.resolve()),
-        "KELURAHAN": args.kelurahan,
-        "KECAMATAN": args.kecamatan,
-        "EPISODE_GAP_DAYS": args.episode_gap_days,
-        "REC_HIGH": args.rec_high,
-        "REC_MED": args.rec_med,
-        "DEPTH_HIGH_CM": args.depth_high_cm,
-        "USE_UNVERIFIED_SAFE_POINTS": args.use_unverified_safe_points,
-        "OVERWRITE": args.overwrite,
-    }
-    if args.closures:
-        inputs["CLOSURES_CSV"] = str(args.closures.resolve())
+    inputs = pipeline_parameters(args)
     with tempfile.TemporaryDirectory(prefix="km-flood-qgis-") as temporary:
         environment = {
             **os.environ,

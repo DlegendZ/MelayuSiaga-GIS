@@ -9,9 +9,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 try:
-    from ._common import ROOT, read_csv
+    from ._common import DATA, ROOT, read_csv
 except ImportError:
-    from _common import ROOT, read_csv
+    from _common import DATA, ROOT, read_csv
 
 from km_flood_priority.core.schema import EVENT_REQUIRED, SOURCE_COLUMNS
 from km_flood_priority.core.validation import require_columns
@@ -19,9 +19,9 @@ from km_flood_priority.core.validation import require_columns
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inputs", type=Path, default=ROOT / "data/processed/inputs.gpkg")
-    parser.add_argument("--events", type=Path, default=ROOT / "data/processed/events_all.csv")
-    parser.add_argument("--sources", type=Path, default=ROOT / "data/clean/sources.csv")
+    parser.add_argument("--inputs", type=Path, default=DATA / "processed/inputs.gpkg")
+    parser.add_argument("--events", type=Path, default=DATA / "processed/events_all.csv")
+    parser.add_argument("--sources", type=Path, default=DATA / "clean/sources.csv")
     parser.add_argument(
         "--output", type=Path, default=ROOT / "dist/km_flood_priority-local-data.zip"
     )

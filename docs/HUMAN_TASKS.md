@@ -69,10 +69,15 @@ to the lecturer only if the lecturer permits it. Never commit or release that bu
   with five callback/restoration logs and Categorized priority without reopening.
   No further style recheck is needed for this unchanged plugin build.
 - Record the optional 30–60 second demo using [this checklist](figures/README.md).
-- Phase 6: another member performs a clean-copy reproduction using
-  [the clean-clone guide and report](REPRODUCIBILITY_CHECK.md); tester selection
-  can wait until Alden or Moses is available. Then the group finalizes
-  the [brief draft](TECHNICAL_BRIEF.md) to at most two A4 pages and exports the PDF.
+- Phase 6 reproduction ran on 2026-12-07 on Moses's laptop, operated by Claude at
+  Moses's request. It reproduced Phase 4 from freshly downloaded data after a fix for
+  a new HTTP 403 on the DKI boundary service. The [report](REPRODUCIBILITY_CHECK.md#result-from-2026-12-07)
+  marks it PARTIAL. Three decisions remain for the group: merge the fix, decide whether
+  an agent-operated run counts as the second-student check, and decide whether a member
+  repeats the desktop GUI steps.
+- The [two-page brief PDF](TECHNICAL_BRIEF.pdf) is built in English from
+  [its HTML source](brief/technical_brief.html). Read it once before submission. If the
+  lecturer asks for Indonesian, translate the HTML and rerun `scripts/build_brief_pdf.py`.
   Main is published with green release-source CI and
   [v1.0.0](https://github.com/DlegendZ/MelayuSiaga-GIS/releases/tag/v1.0.0).
   No further merge/push or style recheck is needed for this unchanged plugin build.

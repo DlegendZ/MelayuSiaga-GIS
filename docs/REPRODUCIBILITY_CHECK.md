@@ -117,3 +117,56 @@ separate human steps. Raynald authorized main merge/push on 2026-10-13;
 and [v1.0.0 is published](https://github.com/DlegendZ/MelayuSiaga-GIS/releases/tag/v1.0.0).
 Publication details are recorded in PROGRESS. The optional video is not a
 blocker for this reproduction check. The local bundle remains an offline alternative.
+
+## Result from 2026-12-07
+
+```text
+Independent reproduction report
+Tester name: Moses Handoyo (requested the run)
+Actual operator (include delegation, if any): Claude, at Moses's request, on Moses's
+  Windows 11 laptop. Moses did not type the commands. The group decides whether an
+  agent-operated run satisfies the "second student" check in EXECUTION_SPEC §14.
+Date: 2026-12-07
+QGIS version: 3.44.15-Solothurn (C:\Program Files\QGIS 3.44.15, python-qgis-ltr.bat by full path)
+Clean-clone commit: 6f8463d (public main), cloned to %USERPROFILE%\MelayuSiaga-dryrun; initial status empty
+Mode: complete README
+Fresh acquisition and input preparation: FAIL on 6f8463d, then PASS with one fix
+  fetch_admin_boundaries.py stopped with "HTTP Error 403: Forbidden". The Jakarta
+  gateway now rejects any ArcGIS where clause that contains AND (block page
+  "URL YANG DIMINTA DI TOLAK"). A query on wadmkd='KAMPUNG MELAYU' alone passes.
+  Fix: branch fix/dki-firewall-where-clause queries the kelurahan name only, after
+  proving that name exists in exactly one kecamatan. With the fix copied into the
+  clone, all four acquisition and build steps passed.
+Event CSV: newly checked. The local data ZIP was not on this laptop. PPID PDF downloaded
+  2026-12-07; SHA-256 d1f070b4...a9708 matches. Rows drafted with the optional
+  pdfplumber extractor (dev .venv, not QGIS), then all 28 rows were checked visually
+  against rendered PDF pages by a Claude subagent; Claude re-checked p.6 NO 4/NO 7 and
+  p.14 NO 15. 28 MATCH, 0 mismatches, no missed or extra Kampung Melayu rows. Three
+  Nihil pairs stay NULL. NO 15 and NO 20 notes record evacuees above affected totals.
+Input validation: 9 RW (1-9), all geometries valid, EPSG:32748, kelurahan 47.99 ha,
+  RW/kelurahan area ratio 1.0000. Fresh OSM 2026-12-07: 3,158 roads (accepted 3,154),
+  34,617 buildings, 440 unverified candidates. Source IDs PPID25, DKI-RW, DKI-KEL,
+  OSM-20261207, all unique.
+Pipeline: run_pipeline_cli 2.471 s; plugin ZIP via qgis_process 4.357 s.
+  28 rows in / 56 normalized; 0 errors, 0 warnings, 0 duplicates; coverage [2025].
+Findings: 2 HIGH (RW 04, 05: 25 records, 16 episodes, 300 cm), 2 MEDIUM (RW 07, 08:
+  3 records, 1 episode, 300 cm), 0 VERIFY, 5 NO_RECORD; 252 UNKNOWN access rows.
+  No class change in 9 threshold scenarios. Without Genangan: RW 04/05 at 15 episodes, HIGH.
+Styles: 5 layer_styles rows embedded in each result GeoPackage. The QGIS desktop GUI
+  (Plugin Manager install, Categorized display, five postProcessLayer logs) was NOT RUN
+  here; the 2026-10-13 v2 recheck on Raynald's laptop covers that unchanged build.
+Plugin ZIP: package_plugin.py built 61,296 bytes. All 31 members equal the v1.0.0
+  release asset after LF normalization (this checkout uses core.autocrlf=true).
+  qgis_process listed all five kmflood algorithms from the extracted ZIP.
+Phase 4 comparison: rw_priority (rw_no, n_records, n_episodes, max_depth_cm,
+  priority_class) matches Phase 4 for all nine RW; CLI and ZIP runs are identical.
+  Differences: fresh OSM road count, inputs.gpkg and events_all.csv hashes (new notes).
+Evidence and output paths: %USERPROFILE%\MelayuSiaga-dryrun\data\processed\
+  independent_dryrun.gpkg, independent_dryrun.run.json, independent_dryrun.report.json,
+  independent_dryrun_zip.gpkg, independent_dryrun_zip.run.json, inputs.validation.json
+Errors and steps needed to reproduce them: on 6f8463d, run
+  python-qgis-ltr scripts/fetch_admin_boundaries.py -> HTTP 403 from gis-dpmptsp.jakarta.go.id.
+Overall result: PARTIAL. The complete README path reproduces Phase 4 once the 403 fix
+  lands. Open items: merge the fix, GUI check not run, and group acceptance of an
+  agent-operated run.
+```

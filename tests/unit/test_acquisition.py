@@ -3,12 +3,13 @@ from pathlib import Path
 
 import pytest
 
+from scripts import fetch_admin_boundaries
 from scripts._common import read_csv, save_snapshot, write_csv
 from scripts.audit_satudata import inspect_source
 from scripts.convert_satudata import convert
 from scripts.extract_ppid_pdf import draft_rows, draft_timur_2025
 from scripts.fetch_admin_boundaries import validate_rw
-from scripts.fetch_osm import convert_elements, overpass_query
+from scripts.fetch_osm import convert_elements, overpass_query, tile_bboxes
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -251,6 +252,24 @@ def test_raw_snapshot_cannot_be_silently_overwritten(tmp_path):
     assert target.read_bytes() == b"{}"
 
 
+def _names_response(*pairs):
+    features = [{"attributes": {"wadmkd": kel, "wadmkc": kec}} for kel, kec in pairs]
+    return {"features": features}, b"", "https://example.invalid/query"
+
+
+def test_study_area_query_uses_single_condition(monkeypatch):
+    response = _names_response(("CIPINANG MELAYU", "MAKASAR"), ("KAMPUNG MELAYU", "JATINEGARA"))
+    monkeypatch.setattr(fetch_admin_boundaries, "get_json", lambda *a, **k: response)
+    assert fetch_admin_boundaries.select_area("layer") == "wadmkd='KAMPUNG MELAYU'"
+
+
+def test_study_area_name_shared_across_kecamatan_stops(monkeypatch):
+    response = _names_response(("KAMPUNG MELAYU", "JATINEGARA"), ("KAMPUNG MELAYU", "OTHER"))
+    monkeypatch.setattr(fetch_admin_boundaries, "get_json", lambda *a, **k: response)
+    with pytest.raises(ValueError, match="more than one kecamatan"):
+        fetch_admin_boundaries.select_area("layer")
+
+
 def test_rw_numbers_must_be_unique():
     features = [{"properties": {"wadmrw": "004"}, "geometry": {"type": "Polygon"}}] * 2
     with pytest.raises(ValueError, match="unique"):
@@ -260,3 +279,10 @@ def test_rw_numbers_must_be_unique():
 def test_overpass_bbox_validation():
     with pytest.raises(ValueError, match="bbox"):
         overpass_query([1, 2, 0, 3])
+
+
+def test_tiles_cover_the_bbox_without_gaps():
+    strips = tile_bboxes([-6.3, 106.8, -6.2, 106.9], 3)
+    assert [s[1] for s in strips][0] == 106.8 and strips[-1][3] == pytest.approx(106.9)
+    assert all(a[3] == pytest.approx(b[1]) for a, b in zip(strips, strips[1:], strict=False))
+    assert {(s[0], s[2]) for s in strips} == {(-6.3, -6.2)}

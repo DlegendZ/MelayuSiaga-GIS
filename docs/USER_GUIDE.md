@@ -18,8 +18,8 @@ wrapper lifetime. Both the failure and the successful replacement are preserved.
 1. Install **QGIS 3.44 LTR** using the Windows installer from [QGIS Downloads](https://qgis.org/download/).
    Download/installation usually takes 10–15 minutes. Start QGIS after installation.
 2. Plugins → Manage and Install Plugins → Install from ZIP. Select
-   `dist/km_flood_priority-1.0.0.zip` and install it. The plugin menu has Run full
-   pipeline…, Load sample data and Help; the Processing Toolbox has five algorithms.
+   `dist/km_flood_priority-1.2.0.zip` and install it. The plugin menu has Run full
+   pipeline…, Load sample data and Help; the Processing Toolbox has seven algorithms.
 3. Drag `data/processed/inputs.gpkg` into QGIS and select its five layers. This build
    excludes real sample data by Raynald's 2026-10-13 licensing decision; Load sample
    data explains unresolved permission and points to
@@ -48,6 +48,18 @@ wrapper lifetime. Both the failure and the successful replacement are preserved.
 | EVENT_DATES | Leave blank in the pipeline: all imported event dates |
 | USE_UNVERIFIED_SAFE_POINTS | False; opt-in candidates stay flagged and do not establish safety |
 | EPISODE_GAP_DAYS / REC_HIGH / REC_MED / DEPTH_HIGH_CM | `2` / `3` / `2` / `50` |
+| FACTORS_CSV | `processed/factors.csv` from `scripts/terrain_context.py`; blank leaves `final_score` equal to the class score |
+| FLOOD_PRONE_WEIGHT / TERRAIN_WEIGHT | `0.2` / `0.2` (records 0.6); see METHODOLOGY → Final score |
+| EMBANKMENT_REDUCTION | `0`; the corridor records show no protective effect, see METHODOLOGY |
+| RIVER | Leave blank for one kelurahan; `data/demo/ciliwung.gpkg` in a corridor batch |
+| CORRIDOR_GPKG | Leave blank for one kelurahan; the same file in every corridor batch row |
+| BASEMAP | True: with a corridor map, adds the OpenStreetMap world map underneath once and zooms to the corridor; QGIS needs internet to draw it |
+
+To rank several kelurahan together, click **Run as Batch Process…** in the same dialog and
+open `data/demo/corridor_pipeline.batch` from `scripts/make_demo_batch.py`. Every row names the
+same corridor map, so each row adds its kelurahan, ranks all RW again by `final_score` and
+redraws the Kali Ciliwung. QGIS then loads only that map, in the `final_score` colour scale,
+over the OpenStreetMap world map, instead of 11 layers per kelurahan. See [DEMO → Part 2](DEMO.md).
 
 ## Read the results
 
